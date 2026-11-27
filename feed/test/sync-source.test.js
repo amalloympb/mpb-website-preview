@@ -47,3 +47,31 @@ test('listings are read from the configured source but keep public links', async
     assert.deepEqual(seen, ['https://old.example.test/property-details.php?section=sales&id=abc123']);
   }));
 });
+
+test('cached listing details are refetched when changed, expired, forced, or never cached, and reused otherwise', () => {
+  const HOUR = 3600000, now = Date.UTC(2026, 10, 27, 12);
+  const l = { id: 'rm-1' };
+  const fresh = { sig: 's', at: now - 2 * HOUR };
+  const opts = { now, maxAgeMs: 24 * HOUR };
+  assert.equal(sync.needsDetail(l, fresh, 's', opts), false, 'unchanged and recent: reuse');
+  assert.equal(sync.needsDetail(l, undefined, 's', opts), true, 'never cached');
+  assert.equal(sync.needsDetail(l, fresh, 'changed', opts), true, 'listing changed');
+  assert.equal(sync.needsDetail(l, { sig: 's', at: now - 24 * HOUR }, 's', opts), true, 'a day old');
+  assert.equal(sync.needsDetail(l, { sig: 's', at: now - 23 * HOUR }, 's', opts), false, 'under a day old');
+  assert.equal(sync.needsDetail(l, { sig: 's' }, 's', opts), true, 'entries from before the timestamp existed are refreshed once');
+  assert.equal(sync.needsDetail(l, fresh, 's', { ...opts, full: true }), true, '--full ignores the cache');
+  assert.equal(sync.needsDetail({ ...l, _keep: true }, undefined, 's', { ...opts, full: true }), false, 'listings kept from a failed source are never fetched');
+});
+
+test('the detail max age and full-refresh switches read their settings safely', () => {
+  assert.equal(sync.detailMaxAgeMs(undefined), 24 * 3600000);
+  assert.equal(sync.detailMaxAgeMs(''), 24 * 3600000);
+  assert.equal(sync.detailMaxAgeMs('abc'), 24 * 3600000);
+  assert.equal(sync.detailMaxAgeMs('-3'), 24 * 3600000);
+  assert.equal(sync.detailMaxAgeMs('6'), 6 * 3600000);
+  assert.equal(sync.wantsFull(true, undefined), true);
+  assert.equal(sync.wantsFull(undefined, '1'), true);
+  assert.equal(sync.wantsFull(undefined, 'true'), true);
+  assert.equal(sync.wantsFull(undefined, 'false'), false);
+  assert.equal(sync.wantsFull(undefined, undefined), false);
+});

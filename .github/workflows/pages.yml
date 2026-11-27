@@ -3,11 +3,18 @@ name: Deploy test preview to GitHub Pages
 on:
   push:
     branches: [main]
-  # Refresh every property feed (Jupix, Veco, MRI and the Rightmove branch pages) every 30 minutes.
-  # GitHub treats cron as best effort, so a run can start a few minutes late.
+  # Refresh every property feed (Jupix, Veco, MRI and the Rightmove branch pages) twice an hour, and once a day
+  # (04:23 UTC, before the offices open) re-fetch every listing from scratch.
+  # GitHub treats cron as best effort and delays or drops runs on the busy :00 and :30 marks, so the minutes are off-peak.
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '7,37 * * * *'
+    - cron: '23 4 * * *'
   workflow_dispatch:
+    inputs:
+      full:
+        description: Re-fetch every listing instead of reusing the detail cache
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,7 +31,7 @@ jobs:
     timeout-minutes: 25
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url || steps.deploy3.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -43,10 +50,13 @@ jobs:
           key: feed-cache-${{ github.run_id }}
           restore-keys: feed-cache-
 
+      # Cached listing details are reused for up to 24h. The daily run (and a manual "full" run) refetches every listing.
       # A failed scheduled refresh stops here, so the live site keeps its last good data.
       # On a push the committed data/ is used instead, so a feed problem never blocks a site change.
       - name: Refresh property feeds
         run: node feed/sync.js
+        env:
+          FEED_FULL: ${{ github.event.schedule == '23 4 * * *' || inputs.full == true }}
         continue-on-error: ${{ github.event_name != 'schedule' }}
 
       # Only the public site files are published. server/, feed/ and archive/ stay out of the preview.
@@ -62,5 +72,24 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-      - id: deployment
+
+      # GitHub sometimes cannot see the artifact for a second or two after it uploads ("Found 0 artifact(s)"), which
+      # failed about half of the scheduled runs. Give it a moment, then retry the deploy rather than losing the refresh.
+      - name: Let the artifact register
+        run: sleep 10
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Wait before retrying the deploy
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 45
+      - id: deploy2
+        if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Wait before the last deploy attempt
+        if: steps.deploy1.outcome == 'failure' && steps.deploy2.outcome == 'failure'
+        run: sleep 90
+      - id: deploy3
+        if: steps.deploy1.outcome == 'failure' && steps.deploy2.outcome == 'failure'
         uses: actions/deploy-pages@v4

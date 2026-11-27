@@ -8,12 +8,14 @@
 
   The source of truth is the CRM (Jupix for sales, Veco for lettings, MRI for students/lettings), so every source is an
   "adapter" that returns listings in the normalised shape below. Run this on a schedule (the GitHub Pages workflow runs it
-  every 30 minutes; see README):
+  twice an hour plus a daily full refresh; see README):
 
       node feed/sync.js                            # default: site + rightmove, details cached in feed/cache.json
       node feed/sync.js --adapter=site             # only the old mypropertybox.co.uk site, which already merges the CRMs
                                                    # (FEED_SOURCE_URL=https://old.example reads it from another address)
       node feed/sync.js --adapter=site,rightmove   # explicit list
+      node feed/sync.js --full                     # ignore the detail cache and refetch every listing (FEED_FULL=1 does the same)
+                                                   # cached details also expire after 24h (FEED_DETAIL_MAX_AGE_HOURS)
 
   "rightmove" (feed/rightmove.js) reads the public Rightmove pages of our Cumbria branches (Carlisle, Penrith) until those
   offices are in the CRM-backed site feed. Rightmove has no read API and restricts automated collection, so treat it as a
@@ -53,6 +55,23 @@ const SECTIONS = ['sales', 'lets', 'students'];
 const UA = 'MyPropertyBox-FeedSync/1.0 (own-site data sync)';
 const DETAIL_V = 6; // bump when the Detail shape or its cleaning changes so cached details are refetched
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const [k, v] = a.replace(/^--/, '').split('='); return [k, v ?? true]; }));
+
+// Cached listing details are reused only while the listing is unchanged AND the copy is younger than the max age (24h by
+// default), so edits the change signature cannot see (a reworded description, a new floorplan) still reach the site daily.
+// --full (or FEED_FULL=1) ignores the cache and refetches every detail page. FEED_DETAIL_MAX_AGE_HOURS overrides the age.
+const DEFAULT_MAX_AGE_HOURS = 24;
+function detailMaxAgeMs(raw = process.env.FEED_DETAIL_MAX_AGE_HOURS) {
+  const h = raw === undefined || String(raw).trim() === '' ? NaN : Number(raw);
+  return (Number.isFinite(h) && h >= 0 ? h : DEFAULT_MAX_AGE_HOURS) * 3600000;
+}
+function wantsFull(arg = args.full, env = process.env.FEED_FULL) {
+  return arg === true || /^(?:1|true|yes)$/i.test(String(arg ?? env ?? ''));
+}
+function needsDetail(l, entry, sig, { now = Date.now(), maxAgeMs = detailMaxAgeMs(), full = false } = {}) {
+  if (l._keep) return false;
+  if (full || !entry || entry.sig !== sig) return true;
+  return !(Number(entry.at) > 0) || now - Number(entry.at) >= maxAgeMs;
+}
 
 // ---------- helpers ----------
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', pound: '£', euro: '€', eacute: 'é', egrave: 'è', agrave: 'à', acirc: 'â', ocirc: 'ô', uuml: 'ü', ouml: 'ö', ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', hellip: '…', bull: '•', deg: '°', middot: '·', times: '×', frac12: '½' };
@@ -375,7 +394,7 @@ function readPrevious() {
 }
 
 const helpers = { UA, sleep, pool, decode, text, tidy, parseAddress, parsePrice, parseType, categoryOf, nearestHub, canonTour, TOUR_HOSTS, EPC_HOSTS };
-module.exports = { ...helpers, mergeSources, mergeStudents, inferType, sourceBase, assertOldSitePage, detailUrl, ADAPTERS };
+module.exports = { ...helpers, mergeSources, mergeStudents, inferType, sourceBase, assertOldSitePage, detailUrl, ADAPTERS, needsDetail, detailMaxAgeMs, wantsFull };
 
 // ---------- main ----------
 async function main() {
@@ -395,12 +414,13 @@ async function main() {
   let cache = {};
   try { cache = JSON.parse(fs.readFileSync(CACHE, 'utf8')); } catch (e) {}
   const sig = l => [DETAIL_V, l.price_text, l.status, l.photo, l.address, l.type, ...(l._rev ? [l._rev] : [])].join('|');
-  const todo = list.filter(l => !l._keep && (!cache[l.id] || cache[l.id].sig !== sig(l)));
-  console.log(`Fetching ${todo.length} detail pages (${list.length - todo.length} unchanged, cached)`);
+  const full = wantsFull();
+  const todo = list.filter(l => needsDetail(l, cache[l.id], sig(l), { full }));
+  console.log(`Fetching ${todo.length} detail pages (${list.length - todo.length} unchanged, cached${full ? '; full refresh' : ''})`);
 
   let failed = 0;
   await pool(todo, 5, async l => {
-    try { cache[l.id] = { sig: sig(l), detail: await detail(l) }; }
+    try { cache[l.id] = { sig: sig(l), at: Date.now(), detail: await detail(l) }; }
     catch (e) { failed++; console.warn('  detail failed:', l.id, e.message); }
   });
 
