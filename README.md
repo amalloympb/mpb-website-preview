@@ -71,6 +71,21 @@ footer or About page, and rebuild.
   mortgage adviser" button or buyer-position option on property pages). The calculators and "not mortgage advice"
   disclaimers stay. `seo.test.js` fails if mortgage advice is offered again.
 - Property totals are not advertised. A count appears only after a visitor narrows a search.
+- **Local team cards** (areas and contact pages) show each office with an area photo, tap-to-call, a callback button
+  and the towns it covers. The extra major towns (Harrogate, Scarborough and so on) are listed in `OFFICE_EXTRA` in
+  `tools/build-pages.js`; each Cumbria card names only its own town (Carlisle, Penrith or Kendal).
+- **Property brochure.** The property page button is "Print brochure". It asks for A4 or A3 (landscape), then builds
+  a 3 to 4 page brochure in `brochure.js` / `brochure.css` (cover, details, floor plan or gallery, location) from the
+  listing's own photos, description, features and plans, and opens the browser's print dialog (save as PDF there).
+  Nothing is stored. Only when the visitor presses "Create brochure" does the browser ask OpenStreetMap (Overpass) for
+  nearby stations, schools and supermarkets; if that free service is busy the brochure simply leaves those out. The
+  mirrors are listed in `OVERPASS` in `brochure.js` (EU-hosted only) and the privacy page says what is sent.
+- **Address picker.** When a full UK postcode is typed into any valuation, appraisal or review form, `address.js`
+  lists the addresses at that postcode in a dropdown, with a "My address isn't listed" manual fallback, and fills the
+  `address` and `postcode` fields. Addresses come from the free HM Land Registry Price Paid open data, so only homes
+  sold since 1995 appear and the fallback is always offered; attribution (Open Government Licence v3.0) is shown
+  beside the picker and in the privacy policy. `lookup()` in `address.js` is the single function to swap for a paid
+  full-PAF provider such as getAddress.io or Ideal Postcodes.
 - The accent is the logo mint (`--acc`). Small text uses `--acc-t` (navy on light backgrounds) so it stays legible.
   Change both in the theme tokens at the top of `styles.css`.
 

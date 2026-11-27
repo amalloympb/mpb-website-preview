@@ -681,3 +681,11 @@ html[data-theme=dark] .ck input:checked+.box{color:var(--navy-d)}
   .cc-link{flex:1 1 100%;text-align:center}
   .footer .legal-links .cc-foot{padding:12px 6px}
 }
+
+/* Address picker (address.js) */
+.addr{display:flex;flex-direction:column;gap:10px;min-width:0}
+.addr-pick{display:flex;flex-direction:column;gap:8px;min-width:0}
+.addr[hidden],.addr-pick[hidden],.addr-hint[hidden],.addr-attr[hidden],.addr-manual[hidden]{display:none}
+.addr-hint{margin:0}
+.addr-attr{margin:0;font-size:.72rem;line-height:1.45;color:var(--muted)}
+.addr-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

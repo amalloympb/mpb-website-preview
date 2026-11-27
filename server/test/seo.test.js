@@ -116,6 +116,22 @@ test('local team cards (areas and contact pages) each have an area photo, a call
   }
 });
 
+test('the Print brochure button opens the A4/A3 brochure builder, which only contacts OpenStreetMap on request', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'property.html'), 'utf8');
+  assert.match(html, /Print brochure/);
+  assert.doesNotMatch(html, />\s*Print\s*</);
+  assert.match(html, /<link rel="stylesheet" href="brochure\.css">/);
+  const at = n => html.indexOf(`<script src="${n}"></script>`);
+  assert.ok(at('listing.js') > -1 && at('brochure.js') > at('listing.js') && at('property.js') > at('brochure.js'), 'brochure.js loads after listing.js and before property.js');
+  const js = fs.readFileSync(path.join(ROOT, 'brochure.js'), 'utf8');
+  assert.match(js, /297mm 210mm/, 'A4 landscape page size');
+  assert.match(js, /420mm 297mm/, 'A3 landscape page size');
+  assert.doesNotMatch(js, /maps\.mail\.ru/, 'no Russian-hosted mirror');
+  assert.match(fs.readFileSync(path.join(ROOT, 'property.js'), 'utf8'), /MPBBrochure\.start/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8'), /Property brochures[\s\S]*OpenStreetMap/);
+  assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'logo-brochure.png')));
+});
+
 test('no page offers mortgage advice (the business cannot give it)', () => {
   for (const f of fs.readdirSync(ROOT).filter(n => n.endsWith('.html')).concat('property.js')) {
     const src = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/not (?:an offer or )?(?:mortgage|financial) advice/gi, '');

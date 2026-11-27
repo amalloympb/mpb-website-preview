@@ -516,7 +516,7 @@
   };
 
   // ---- Page-level pieces ----
-  const share = p => {
+  const share = (p, d, photos) => {
     $('#ppShare').addEventListener('click', async () => {
       const data = { title: p.address, text: `${priceText(p)} \u00b7 ${p.address}`, url: location.href.split('#')[0] };
       try {
@@ -525,7 +525,10 @@
       try { await navigator.clipboard.writeText(data.url); toast('Link copied to clipboard'); track('mpb_share', { id, via: 'copy' }); }
       catch (e) { toast('Copy the link from your address bar to share'); }
     });
-    $('#ppPrint').addEventListener('click', () => window.print());
+    $('#ppPrint').addEventListener('click', () => {
+      if (typeof MPBBrochure === 'undefined') { window.print(); return; }
+      MPBBrochure.start({ p, d, photos });
+    });
   };
 
   // Tap-to-call line for the office that looks after this property (falls back to the general call dialog)
@@ -600,7 +603,7 @@
     callLine(p);
     if (p.section === 'sales') salesCalc(p, focusEnquiry); else letsCalc(p);
     initMap(p);
-    share(p);
+    share(p, d, photos);
     bar(p, off, focusEnquiry);
     bottom(p, off, feed, sk);
     watchImages(document);

@@ -150,7 +150,7 @@ ${SPRITE}
 ${HEADER}
 `;
 
-const tail = fab => `
+const tail = (fab, withAddress = false) => `
 <a class="fab" id="fab" href="${fab}"><svg class="ic"><use href="#i-bolt"/></svg> Free valuation</a>
 
 ${FOOTER}
@@ -161,7 +161,7 @@ ${FOOTER}
 <script src="consent.js"></script>
 <script src="common.js"></script>
 <script src="listing.js"></script>
-<script src="town.js"></script>
+<script src="town.js"></script>${withAddress ? '\n<script src="address.js"></script>' : ''}
 </body>
 </html>
 `;
@@ -395,7 +395,7 @@ ${leadForm({
 
 ${ctaBand(`Ready to talk to a <em>${esc(p.name)}</em> expert?`, 'Free, no-obligation, and handled by your local team.', '<a class="btn btn-mint" href="#get-started" data-set="sell">Get my free valuation</a>', `<a class="btn btn-ghost" href="tel:${tel(o.phone)}" data-office="${o.id}">Call ${o.phone}</a>`)}
 </main>
-` + tail('#get-started');
+` + tail('#get-started', true);
 };
 
 // ---- Areas index ----
@@ -535,7 +535,7 @@ ${c.live || ''}${c.info ? `
 
 ${ctaBand(c.cta.h2, c.cta.p, c.cta.primary, c.cta.second)}
 </main>
-` + tail(toForm);
+` + tail(toForm, !!c.form && c.file !== 'contact.html');
   // Pages without a form send the header and floating buttons to the homepage valuation form
   return c.form ? html : html.replace(/href="#get-started"/g, 'href="index.html#valuation"');
 };
@@ -931,6 +931,10 @@ const DOC_PAGES = [
         <ol class="doc-list">
           ${PRIVACY_SECTIONS.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join('\n          ')}
         </ol>
+        <h2>Address lookup on our forms</h2>
+        <p>When you enter a full postcode in one of our valuation, appraisal or review forms, that postcode is sent to the HM Land Registry open data service so that we can list the addresses at that postcode for you to choose from. No other personal data is sent. The address data contains HM Land Registry data &copy; Crown copyright and database right, licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener nofollow">Open Government Licence v3.0</a>.</p>
+        <h2>Property brochures</h2>
+        <p>When you choose &ldquo;Create brochure&rdquo; on a property, your browser asks the OpenStreetMap Overpass service for the nearest railway stations, schools and supermarkets, using only that property&rsquo;s map coordinates. Your IP address is visible to that service, which is run by third parties. Nothing is sent until you press the button, and if the service is busy the brochure is created without the nearby places. The map data is &copy; OpenStreetMap contributors, licensed under the <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener nofollow">Open Database Licence</a>.</p>
         <h2>Complaints and contact details</h2>
         <p>If you have any complaints about the way we use your personal data, please contact the data protection officer at <a href="mailto:aidan@mypropertybox.co.uk">aidan@mypropertybox.co.uk</a>, who will try to resolve the issue. If we cannot resolve it, you have the right to complain to the Information Commissioner&rsquo;s Office (ICO).</p>
         <p>You can also write to the Data Protection Officer, My Property Box Ltd, 27 Grange Rd, Darlington DL1 5NA.</p>
@@ -1331,7 +1335,7 @@ ${ctaBand('Ready to <em>sell?</em>', 'Start with a free valuation. No obligation
     '<a class="btn btn-mint" href="#get-started">Get my free valuation</a>',
     '<button type="button" class="btn btn-ghost" data-call>Call us</button>')}
 </main>
-` + tail('#get-started');
+` + tail('#get-started', true);
 };
 
 PAGES.forEach(p => write(fileOf(p), townPage(p)));

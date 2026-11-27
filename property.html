@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="listing.css">
 <link rel="stylesheet" href="properties.css">
 <link rel="stylesheet" href="property.css">
+<link rel="stylesheet" href="brochure.css">
 <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('mpb-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body class="pg pp-page">
@@ -132,7 +133,7 @@
               <button type="button" class="btn btn-navy btn-sm" id="tourBtn" hidden><svg class="ic"><use href="#i-360"/></svg> Take the 360&deg; tour</button>
               <button type="button" class="rb-btn" data-fav="" data-on="Saved" data-off="Save" id="ppFav" aria-pressed="false"><svg class="ic"><use href="#i-heart"/></svg><span data-t>Save</span></button>
               <button type="button" class="rb-btn" id="ppShare"><svg class="ic"><use href="#i-share"/></svg><span>Share</span></button>
-              <button type="button" class="rb-btn pp-printbtn" id="ppPrint"><svg class="ic"><use href="#i-print"/></svg><span>Print</span></button>
+              <button type="button" class="rb-btn pp-printbtn" id="ppPrint"><svg class="ic"><use href="#i-print"/></svg><span>Print brochure</span></button>
             </div>
             <p class="pd-warn" id="ppWarn" role="status" hidden></p>
           </header>
@@ -389,6 +390,7 @@
 <script src="consent.js"></script>
 <script src="common.js"></script>
 <script src="listing.js"></script>
+<script src="brochure.js"></script>
 <script src="viewing.js"></script>
 <script src="property.js"></script>
 <script src="nudge.js"></script>

@@ -1,0 +1,111 @@
+/* Property brochure (A4 / A3 landscape). Hidden on screen, shown only when printing from the "Print brochure" button. */
+#brochure{display:none}
+#brochure.bro-measure{display:block;position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none}
+
+/* Paper-size picker */
+.bro-dlg .bro-sizes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 20px;padding:0;border:0}
+.bro-opt{position:relative;display:block;cursor:pointer}
+.bro-opt input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.bro-opt span{display:block;padding:16px 16px 14px;border:1px solid var(--line);background:var(--bg);transition:border-color .25s,background .25s}
+.bro-opt b{display:block;font:500 1.05rem Roboto,sans-serif;color:var(--head)}
+.bro-opt small{display:block;margin-top:4px;font-size:.78rem;line-height:1.35;color:var(--muted)}
+.bro-opt input:checked+span{border-color:var(--acc-t);background:var(--mint-l);box-shadow:inset 0 0 0 1px var(--acc-t)}
+.bro-opt input:focus-visible+span{outline:2px solid var(--acc-t);outline-offset:2px}
+.bro-dlg #broGo{width:100%}
+.bro-dlg #broGo[disabled]{opacity:.7;cursor:progress}
+.bro-note{margin:14px 0 0;font-size:.8rem;line-height:1.5;color:var(--muted)}
+.bro-status{min-height:1.4em;margin:12px 0 0;font-size:.9rem;color:var(--head)}
+.bro-status.err{color:var(--err)}
+
+@media print{
+  body.bro-print>*:not(#brochure){display:none!important}
+  html:has(body.bro-print),body.bro-print{background:#fff!important;margin:0!important;padding:0!important}
+  body.bro-print #brochure{display:block}
+}
+
+/* Everything below is scoped to #brochure so it cannot collide with the site's own styles. */
+#brochure,#brochure *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#brochure{--bn:#193154;--bm:#91d1b9;--bi:#2d435f;--bg:#636262;--bs:#f0f5f4;font-family:Roboto,"Segoe UI",Arial,sans-serif;color:var(--bi);line-height:normal;text-align:left}
+.bro :where(h1,h2,h3,p,ul,li,small,strong,em,b,i,span,div,img){margin:0;padding:0;letter-spacing:normal;text-transform:none;font-family:inherit;font-style:normal}
+.bro :where(h1,h2,h3){font-weight:900;color:inherit;text-wrap:initial}
+.bro :where(img){display:block;max-width:none;height:auto;object-fit:cover}
+.bro-page{width:297mm;height:210mm;position:relative;overflow:hidden;break-after:page;page-break-after:always;background:#fff}
+.bro-page:last-child{break-after:auto;page-break-after:auto}
+.bro-a3 .bro-page{zoom:1.41421}
+#brochure .fill{width:100%;height:100%}
+
+/* cover */
+.bro-cover{background:var(--bn)}
+#brochure .bro-hero{position:absolute;inset:0;width:100%;height:100%}
+.bro-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,44,71,.55) 0%,rgba(12,44,71,0) 28%,rgba(12,44,71,0) 50%,rgba(12,44,71,.88) 100%)}
+.bro-logotab{position:absolute;top:0;right:16mm;background:var(--bn);padding:6mm 7mm 5mm;border-radius:0 0 4mm 4mm;box-shadow:0 2mm 6mm rgba(0,0,0,.3)}
+#brochure .bro-logotab img{height:30mm;width:auto}
+.bro-tag{position:absolute;top:14mm;left:16mm;background:var(--bm);color:var(--bn);font-weight:900;letter-spacing:.25em!important;font-size:12pt;padding:3mm 7mm;border-radius:1mm;text-transform:uppercase!important}
+.bro-info{position:absolute;left:16mm;right:16mm;bottom:14mm;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:10mm}
+#brochure .bro-info h1{font-size:34pt;line-height:1.05;text-transform:uppercase!important;letter-spacing:.01em!important;max-width:175mm;color:#fff}
+.bro-addr{font-size:15pt;color:var(--bm);margin-top:3mm;font-weight:300}
+.bro-facts{display:flex;gap:7mm;margin-top:6mm;font-size:11pt;flex-wrap:wrap}
+.bro-facts span{display:block;border-left:3px solid var(--bm);padding-left:3mm;line-height:1.25;max-width:70mm}
+.bro-facts b{display:block;font-size:13pt;font-weight:700}
+.bro-card{flex:none;background:#fff;color:var(--bn);padding:6mm 9mm;border-radius:2mm;text-align:center;border-bottom:3mm solid var(--bm);min-width:62mm}
+.bro-card small{display:block;font-size:9pt;letter-spacing:.2em!important;text-transform:uppercase!important;color:var(--bg);font-weight:700}
+.bro-card strong{display:block;font-size:30pt;font-weight:900;line-height:1.1;white-space:nowrap}
+.bro-card strong i{font-style:normal;font-size:13pt;font-weight:500;margin-left:1mm}
+.bro-card em{display:block;font-size:9pt;color:var(--bg)}
+
+/* details */
+.bro-side{position:absolute;left:0;top:0;bottom:0;width:88mm;background:var(--bn);color:#fff;padding:12mm 10mm}
+#brochure .bro-side .bro-lg{height:24mm;width:auto;margin-bottom:8mm}
+.bro-pr{background:var(--bm);color:var(--bn);padding:5mm 6mm;border-radius:2mm;margin-bottom:8mm}
+.bro-pr small{display:block;font-size:8pt;letter-spacing:.2em!important;text-transform:uppercase!important;font-weight:700}
+.bro-pr strong{font-size:23pt;font-weight:900;line-height:1.1}
+.bro-pr strong i{font-style:normal;font-size:11pt;font-weight:500;margin-left:1mm}
+.bro-side h3,.bro-main h2{font-size:11pt;letter-spacing:.18em!important;text-transform:uppercase!important;font-weight:900}
+.bro-side h3{color:var(--bm);margin-bottom:3mm}
+.bro-side ul{list-style:none;font-size:10pt;line-height:1.35;max-height:92mm;overflow:hidden}
+.bro-side li{list-style:none;padding:1.6mm 0 1.6mm 7mm;position:relative;border-bottom:1px solid rgba(255,255,255,.12);display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bro-side li::before{content:"\2713";position:absolute;left:0;color:var(--bm);font-weight:900}
+.bro-contact{position:absolute;left:10mm;right:10mm;bottom:11mm;font-size:9.5pt;line-height:1.5;border-top:2px solid var(--bm);padding-top:4mm}
+.bro-contact b{font-size:15pt;color:var(--bm);display:block;font-weight:700}
+.bro-contact span{display:block;font-size:6.5pt;color:#b8c9d6}
+.bro-main{position:absolute;left:88mm;right:0;top:0;bottom:0;padding:10mm 12mm}
+.bro-strip{display:grid;gap:3mm;height:87mm}
+.bro-strip.n3{grid-template-columns:1.55fr 1fr;grid-template-rows:42mm 42mm}
+.bro-strip.n3 .big{grid-row:span 2}
+.bro-strip.n2{grid-template-columns:1fr 1fr;grid-template-rows:87mm}
+.bro-strip.n1{grid-template-columns:1fr;grid-template-rows:87mm}
+.bro-strip div,.bro-gal div,.bro-col div{overflow:hidden;border-radius:2mm;background:var(--bs)}
+.bro-main h2{color:var(--bn);margin:7mm 0 3mm;padding-bottom:2mm;border-bottom:3px solid var(--bm);display:inline-block}
+.bro-main.nostrip h2{margin-top:2mm}
+.bro-two{columns:2;column-gap:8mm;column-fill:auto;height:72mm;overflow:hidden}
+.bro-main.nostrip .bro-two{height:150mm}
+.bro-two.one{columns:1;max-width:158mm}
+.bro-two p{font-size:9.5pt;line-height:1.5;margin:0 0 2.5mm;orphans:2;widows:2}
+.bro-two p.h{break-after:avoid-column}
+.bro-two p b{color:var(--bn);font-weight:700}
+.bro-fine{position:absolute;left:100mm;right:12mm;bottom:8mm;font-size:6.5pt;line-height:1.35;color:var(--bg)}
+
+/* floor plan / gallery */
+.bro-bar{position:absolute;left:0;right:0;top:0;height:22mm;background:var(--bn);color:#fff;padding:0 16mm;display:flex;align-items:center;justify-content:space-between}
+#brochure .bro-bar h2{font-size:17pt;text-transform:uppercase!important;letter-spacing:.06em!important;font-weight:900;color:#fff}
+.bro-bar h2 span{color:var(--bm);font-weight:300;letter-spacing:0!important;text-transform:none!important;margin-left:3mm}
+#brochure .bro-bar img{height:17mm;width:auto}
+#brochure img[src$="logo-brochure.png"]{clip-path:inset(1.6% 1%)}
+.bro-gal{position:absolute;left:16mm;right:16mm;top:29mm;bottom:16mm;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:4mm}
+.bro-gal.few{grid-template-columns:repeat(var(--c,2),1fr);grid-template-rows:1fr}
+.bro-plan{position:absolute;left:16mm;top:29mm;bottom:16mm;width:182mm;background:var(--bs);border-radius:2mm;padding:6mm;display:grid;gap:6mm;align-items:center;justify-items:center}
+.bro-plan.wide{right:16mm;width:auto}
+.bro-plan.two{grid-template-columns:1fr 1fr}
+#brochure .bro-plan img{object-fit:contain;max-width:100%;max-height:100%;width:auto;height:auto}
+.bro-col{position:absolute;right:16mm;top:29mm;bottom:16mm;width:72mm;display:grid;gap:4mm}
+.bro-legal{position:absolute;left:16mm;right:16mm;bottom:4mm;font-size:6.3pt;color:var(--bg);text-align:center}
+
+/* location */
+.bro-logopane{position:absolute;left:0;top:0;width:180mm;height:210mm;background:var(--bn);display:flex;align-items:center;justify-content:center}
+#brochure .bro-logopane img{width:130mm;height:auto}
+.bro-loc{left:auto;right:0;width:117mm;padding:12mm 11mm}
+.bro-loc h3.first{font-size:13pt;margin-top:2mm}
+.bro-loc p{font-size:9.5pt;line-height:1.45;margin:2mm 0 4mm;color:#dbe6ee}
+.bro-loc ul{margin-bottom:4mm;max-height:none}
+.bro-loc li{display:block;-webkit-line-clamp:unset;line-clamp:unset}
+.bro-loc .bro-contact{font-size:8.5pt}

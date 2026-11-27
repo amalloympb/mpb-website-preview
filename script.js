@@ -390,7 +390,7 @@ const openWizard = ({ intent, loc, beds, source, scroll } = {}) => {
     const r = $(`input[name="intent"][value="${intent}"]`, wz);
     if (r) r.checked = true;
   }
-  if (loc) { wzLoc.value = loc; syncCover(); }
+  if (loc) { wzLoc.value = loc; syncCover(); wzLoc.dispatchEvent(new Event('change', { bubbles: true })); }
   if (beds) {
     const sel = wz.elements.bedrooms;
     if ([...sel.options].some(o => o.value === beds)) sel.value = beds;
