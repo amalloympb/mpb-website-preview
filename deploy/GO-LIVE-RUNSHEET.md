@@ -1,21 +1,45 @@
 # Go-live run sheet: mypropertybox.co.uk on Azure App Service
 
-Written for the 40-minute window. Nothing here has been run against a real Azure subscription (sign-in was blocked on the
-build machine), so treat the first deploy as the test. Replace `mpb-website` with your app name (must be globally unique).
+Written for the 40-minute window. The CLI route (`az login`) is blocked by a Conditional Access policy (error 53003), so the
+site was deployed through the **Azure portal using `deploy/azuredeploy.json`** instead. Steps 1 to 2 are therefore done
+(see "Current state"); steps 3 to 7 remain. The CLI commands below are kept for reference, with the portal equivalent
+beside each.
+
+## Current state (deployed, hidden, not yet public)
+
+| Item | Value |
+|---|---|
+| Subscription | My Property Box (`c44e1216-f150-4ed3-8627-8b7c4388745d`) |
+| Resource group | `rg-mpb-website` (UK South) |
+| App Service plan | `asp-mpb-website` (Linux, Basic B1, roughly £10 a month) |
+| Web app | `mpb-website` at `https://mpb-website.azurewebsites.net` |
+| Code source | External Git: `github.com/amalloympb/mpb-website-preview`, branch `main`, manual sync |
+| Domain verification ID | `91B7ED1102ED9281F18880C8E14E7D5B8F254703810E3F2FDC3F0C92D7F1ED53` |
+| Visibility | Hidden: `X-Robots-Tag: noindex`, `robots.txt` = `Disallow: /`. DNS untouched |
+| Not yet set | SMTP and office emails, `SITE_URL`, `ALLOW_INDEXING`, `GTM_ID`, `FEED_SOURCE_URL`, `PAYMENT_URL` |
+
+Verified on the Azure address: `/api/health` returns `{"ok":true,"mode":"live"}`, home, areas, town, contact, vendors and
+property pages return 200, the sitemap lists 684 URLs, HTTP redirects to HTTPS, and `server/`, `deploy/` and `.env` return 404.
+
+To redeploy after changing the code: push to `main`, then in the portal open the web app, then Deployment Center, then
+**Sync**. A first start can take a few minutes: expect a 503 for the first 2 to 5 minutes after any deploy or restart.
 
 ## 0. Before you start: five things that can stop you
 
 | Need | Why | If missing |
 |---|---|---|
-| Azure sign-in with rights to create resources (Contributor on a subscription) | `az login` was earlier refused with "you don't have permission" | Ask the Azure admin for Contributor on a subscription or an existing resource group. Use `-ResourceGroup` for an existing one |
+| Azure portal access with rights to create resources (done) | `az login` is refused by Conditional Access (53003), so the CLI is unusable from the build PC | Portal works. To enable the CLI, a tenant admin must exempt the Azure CLI app or make the PC compliant |
 | Access to the DNS (Ina4 holds it) | Cut-over is a DNS change | Do steps 1 to 4 now and cut over when access arrives |
 | The old site reachable at `old.mypropertybox.co.uk` | After cut-over the new site's feed reads listings from the old site, and `payment.php` lives there | Ask the old host to add `old.mypropertybox.co.uk` as an alias of the current site, and set it `noindex`. Listings then stop refreshing but the last copy stays |
 | Microsoft 365 mailbox that can send (SMTP) | Without it enquiries are only saved to a private log, not emailed | Enable "Authenticated SMTP" on the mailbox (often off by default) |
 | Handepay hosted payment page URL | "Pay by card" otherwise points at the old site's `payment.php` | Leave `PAYMENT_URL` unset and keep the old site up at `old.` |
 
-## 1. Package and deploy hidden (about 10 min)
+## 1. Package and deploy hidden (DONE via the portal)
 
-The package is `mpb-website-site.zip` (2.4 MB, 812 files). To rebuild it from the latest code and listings:
+Portal route used: Azure portal, then "Deploy a custom template", then load `deploy/azuredeploy.json`, resource group
+`rg-mpb-website`, region UK South. Re-running it against the same resource group is safe (idempotent).
+
+CLI route (reference only, blocked while Conditional Access applies). The package is `mpb-website-site.zip` (2.4 MB, 812 files). To rebuild it from the latest code and listings:
 
 ```powershell
 git pull
@@ -36,7 +60,9 @@ az login
 - Without Veco credentials, property pages show the plain "request a viewing" form rather than the time picker. That is
   safe: those enquiries are emailed like any other.
 
-Add the email settings (use a mailbox for `SMTP_USER`; keep the password out of chat and code):
+Add the email settings (use a mailbox for `SMTP_USER`; keep the password out of chat and code).
+**Portal:** `mpb-website`, then Settings, then Environment variables, then add each name below, then Apply (the app restarts).
+CLI equivalent:
 
 ```powershell
 az webapp config appsettings set -n mpb-website -g rg-mpb-preview --settings `
@@ -59,7 +85,9 @@ Open `https://mpb-website.azurewebsites.net` (it is hidden from search engines a
 Lower the TTL on the current `www` and apex records to 300 seconds now (the old TTL must expire before this helps).
 Write down every current value, in case you need to roll back.
 
-Get the values:
+**Portal:** `mpb-website`, then Settings, then Custom domains. The verification ID and the app's inbound IP address are
+shown there. Click Add custom domain, choose "All other domain services", enter `www.mypropertybox.co.uk`, then repeat for
+`mypropertybox.co.uk`. Validation only passes once the TXT records exist. CLI equivalent:
 
 ```powershell
 az webapp show -n mpb-website -g rg-mpb-preview --query customDomainVerificationId -o tsv
@@ -94,6 +122,9 @@ Wait until `nslookup www.mypropertybox.co.uk` returns the Azure name (propagatio
 the free HTTPS certificate. It can only be issued once DNS points at Azure, so expect a few minutes of browser
 certificate warnings between the DNS change and the binding. Do this at a quiet time.
 
+**Portal:** `mpb-website`, then Settings, then Certificates, then Managed certificates, then Add, pick each domain, then
+Custom domains, then Add binding (SNI SSL) for each. CLI equivalent:
+
 ```powershell
 az webapp config ssl create -g rg-mpb-preview -n mpb-website --hostname www.mypropertybox.co.uk
 az webapp config ssl bind -g rg-mpb-preview -n mpb-website --certificate-thumbprint <thumbprint from the line above> --ssl-type SNI
@@ -103,7 +134,11 @@ Repeat both commands with `--hostname mypropertybox.co.uk` for the bare domain.
 
 ## 5. Switch the site to live mode (3 min)
 
-Re-run the script with the full go-live state (the script removes any setting you leave out, so give it all of them):
+**Portal:** `mpb-website`, then Settings, then Environment variables, then add or edit these app settings, then Apply:
+`ALLOW_INDEXING=1`, `SITE_URL=https://www.mypropertybox.co.uk`, `GTM_ID=GTM-53J2272`,
+`FEED_SOURCE_URL=https://old.mypropertybox.co.uk`, and `PAYMENT_URL` if you have it. Leave the existing settings alone.
+
+CLI equivalent: re-run the script with the full go-live state (the script removes any setting you leave out, so give it all of them):
 
 ```powershell
 ./deploy/azure-deploy.ps1 -AppName mpb-website -Sku B1 -DiaryMode live -Index `
