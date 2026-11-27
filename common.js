@@ -17,7 +17,8 @@ themeBtn.addEventListener('click', () => {
 });
 
 const burger = $('#burger'), menu = $('#menu');
-$$('a', menu).forEach((a, i) => a.style.setProperty('--i', i));
+// Stagger the top-level items only; dropdown links inherit their group's delay
+$$(':scope > a, :scope > .has-sub', menu).forEach((el, i) => el.style.setProperty('--i', i));
 const setMenu = open => {
   menu.classList.toggle('open', open);
   burger.classList.toggle('open', open);
@@ -27,6 +28,70 @@ const setMenu = open => {
 burger.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
 menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+
+// Dropdowns: hover on desktop, tap or keyboard anywhere; they expand in place inside the mobile menu.
+// The menu markup is identical on every page (see tools/sync-nav.js), so the current page is marked up here.
+{
+  const compact = matchMedia('(max-width: 1080px)');
+  const groups = $$('.has-sub', menu);
+  const setGroup = (g, open) => {
+    g.classList.toggle('open', open);
+    $('.sub-toggle', g).setAttribute('aria-expanded', open);
+  };
+  const closeOthers = keep => groups.forEach(g => { if (g !== keep) setGroup(g, false); });
+
+  const pageName = p => (p.split('/').pop() || 'index').replace(/\.html$/, '');
+  const here = pageName(location.pathname);
+  const family = here.startsWith('estate-agents-') ? 'areas' : here === 'property' ? 'properties' : here;
+  $$('a[href]', menu).forEach(a => {
+    const u = new URL(a.getAttribute('href'), location.href);
+    if (u.hash || u.search || a.classList.contains('btn')) return;
+    const name = pageName(u.pathname);
+    if (name === here) a.setAttribute('aria-current', 'page');
+    else if (name === family) a.classList.add('on');
+  });
+  groups.forEach(g => {
+    if ($('[aria-current], .on', g)) g.classList.add('on');
+    if (g.classList.contains('on') && compact.matches) setGroup(g, true);
+  });
+
+  groups.forEach(g => {
+    const btn = $('.sub-toggle', g);
+    let timer;
+    btn.addEventListener('click', () => {
+      const open = !g.classList.contains('open');
+      if (!compact.matches) closeOthers(g);
+      setGroup(g, open);
+    });
+    g.addEventListener('pointerenter', e => {
+      if (e.pointerType !== 'mouse' || compact.matches) return;
+      clearTimeout(timer);
+      closeOthers(g);
+      setGroup(g, true);
+    });
+    g.addEventListener('pointerleave', e => {
+      if (e.pointerType !== 'mouse' || compact.matches) return;
+      timer = setTimeout(() => setGroup(g, false), 150);
+    });
+    g.addEventListener('focusout', e => {
+      if (!compact.matches && !g.contains(e.relatedTarget)) setGroup(g, false);
+    });
+    g.addEventListener('click', e => { if (!compact.matches && e.target.closest('.sub a')) setGroup(g, false); });
+    g.addEventListener('keydown', e => {
+      if (compact.matches) return;
+      if (e.key === 'Escape' && g.classList.contains('open')) { setGroup(g, false); btn.focus(); return; }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const items = $$('.sub a', g), i = items.indexOf(document.activeElement);
+      if (i < 0 && e.key === 'ArrowUp') return;
+      e.preventDefault();
+      closeOthers(g);
+      setGroup(g, true);
+      items[i < 0 ? 0 : (i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+    });
+  });
+  document.addEventListener('click', e => { if (!compact.matches && !e.target.closest('.has-sub')) closeOthers(); });
+  compact.addEventListener('change', () => closeOthers());
+}
 
 // ---- Lead capture ----
 // Leads go to the site's own server (/api/leads), which logs them and emails the right office.

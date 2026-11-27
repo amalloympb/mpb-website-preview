@@ -73,6 +73,29 @@ test('private pages are noindex, have no canonical and are left out of the sitem
   for (const f of seo.PRIVATE_PAGES) assert.ok(!nav.includes(f), `${f} is not linked from the header or footer`);
 });
 
+test('every page carries the shared navigation and links to the vendor guide', () => {
+  const { menuHtml, ctaFor, NAV_RE } = require('../../tools/sync-nav');
+  const files = fs.readdirSync(ROOT).filter(f => f.endsWith('.html'));
+  assert.ok(files.length >= 30 && files.includes('vendors.html'), 'pages were found');
+  for (const f of files) {
+    const html = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
+    const found = html.match(NAV_RE);
+    assert.ok(found, `${f} has the main navigation`);
+    assert.equal(found[0], menuHtml(ctaFor(f, html)), `${f} navigation matches tools/sync-nav.js (run node tools/sync-nav.js)`);
+    assert.ok(html.includes('<a href="vendors.html">Vendor guide</a>'), `${f} footer links to the vendor guide`);
+  }
+});
+
+test('the vendor guide is a listed, indexable page with its five steps, FAQ and valuation form', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'vendors.html'), 'utf8');
+  assert.ok(seo.pageFiles(ROOT).includes('vendors.html'), 'in the sitemap');
+  assert.ok(!/content="noindex/.test(html));
+  assert.match(html, /<link rel="canonical" href="https:\/\/www\.mypropertybox\.co\.uk\/vendors\.html">/);
+  assert.equal((html.match(/class="vg-step"/g) || []).length, 5);
+  assert.match(html, /id="get-started"/);
+  assert.match(html, /"@type":\s*"FAQPage"/);
+});
+
 test('robots.txt blocks everything until indexing is switched on', () => {
   assert.equal(seo.robotsTxt({ allow: false }), 'User-agent: *\nDisallow: /\n');
   const on = seo.robotsTxt({ allow: true });

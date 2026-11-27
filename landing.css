@@ -159,6 +159,53 @@ html[data-theme=dark] .lp-benefits article{--spot:rgba(145,209,185,.14)}
 .lp-cta{padding:clamp(84px,11vw,150px) 0}
 .lp-cta h2{font-size:clamp(2.6rem,5.4vw,4.6rem)}
 
+/* VENDOR GUIDE: numbered journey joined by a dotted line, cards alternating either side */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.vg-steps{--vg-gap:clamp(30px,4vw,56px);--vg-badge:88px;list-style:none;display:grid;gap:var(--vg-gap);max-width:1080px;margin:0 auto;padding:0}
+.vg-step{position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--vg-badge) minmax(0,1fr);align-items:start}
+.vg-step:not(:last-child)::after{content:"";position:absolute;left:50%;top:calc(var(--vg-badge)/2);bottom:calc(-1*(var(--vg-gap) + var(--vg-badge)/2));border-left:3px dotted var(--acc);transform:translateX(-1.5px)}
+.vg-badge{grid-column:2;grid-row:1;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:var(--vg-badge);height:var(--vg-badge);border-radius:50%;background:var(--navy-d);border:3px solid var(--acc);box-shadow:0 0 0 10px var(--bg);color:#fff;line-height:1}
+.vg-badge span{font:500 .6rem Roboto,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--acc);padding-left:.24em}
+.vg-badge b{font:500 2.3rem/1 var(--serif);font-variant-numeric:lining-nums}
+.vg-body{grid-row:1;position:relative;padding:30px 34px 32px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.vg-body::before{content:"";position:absolute;top:calc(var(--vg-badge)/2 - 2.5px);width:26px;border-top:3px dotted var(--acc)}
+.vg-step:nth-child(odd) .vg-body{grid-column:3;margin-left:26px}
+.vg-step:nth-child(odd) .vg-body::before{left:-26px}
+.vg-step:nth-child(even) .vg-body{grid-column:1;margin-right:26px}
+.vg-step:nth-child(even) .vg-body::before{right:-26px}
+.vg-body h3{font:500 clamp(1.5rem,2.3vw,1.9rem)/1.15 var(--serif);color:var(--head);margin-bottom:12px}
+.vg-body p{font-size:.96rem;line-height:1.7;color:var(--text)}
+.vg-sub{list-style:none;counter-reset:vg;display:grid;gap:12px;margin:18px 0 0;padding:0}
+.vg-sub li{counter-increment:vg;position:relative;padding-left:36px;font-size:.92rem;line-height:1.62;color:var(--text)}
+.vg-sub li::before{content:counter(vg);position:absolute;left:0;top:1px;width:23px;height:23px;border-radius:50%;background:var(--acc);color:var(--navy-d);font:600 .72rem/23px Roboto,sans-serif;text-align:center}
+.vg-sub b{font-weight:500;color:var(--head)}
+.vg-body .vg-tip{margin-top:20px;padding:14px 18px;background:var(--mint-l);border-left:3px solid var(--acc);font-size:.88rem;line-height:1.62}
+.vg-tip b{display:block;margin-bottom:4px;font:500 .64rem Roboto,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--head)}
+html[data-theme=dark] .vg-body .vg-tip{background:rgba(145,209,185,.1)}
+.vg-check{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.vg-check li{display:flex;align-items:flex-start;gap:14px;padding:15px 0;border-bottom:1px solid var(--line);font-size:.98rem;line-height:1.55;color:var(--text)}
+.vg-check .ic{flex:none;width:18px;height:18px;margin-top:3px;color:var(--acc)}
+
+@media(max-width:860px){
+  .vg-steps{--vg-badge:64px}
+  .vg-step{grid-template-columns:var(--vg-badge) minmax(0,1fr)}
+  .vg-step:not(:last-child)::after{left:calc(var(--vg-badge)/2)}
+  .vg-badge{grid-column:1;box-shadow:0 0 0 8px var(--bg);gap:3px}
+  .vg-badge span{font-size:.5rem}
+  .vg-badge b{font-size:1.6rem}
+  .vg-step:nth-child(n) .vg-body{grid-column:2;margin:0 0 0 22px;padding:24px 22px 26px}
+  .vg-step:nth-child(n) .vg-body::before{left:-22px;right:auto;width:22px;top:calc(var(--vg-badge)/2 - 2.5px)}
+}
+
+@media(max-width:480px){
+  .vg-steps{--vg-badge:52px}
+  .vg-badge{box-shadow:0 0 0 6px var(--bg)}
+  .vg-badge span{font-size:.44rem;letter-spacing:.2em;padding-left:.2em}
+  .vg-badge b{font-size:1.4rem}
+  .vg-step:nth-child(n) .vg-body{margin-left:16px;padding:22px 18px 24px}
+  .vg-step:nth-child(n) .vg-body::before{left:-16px;width:16px}
+}
+
 @media(max-width:1020px){
   .lp-grid{grid-template-columns:1fr}
   .lp-copy h1{max-width:12em}

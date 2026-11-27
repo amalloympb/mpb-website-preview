@@ -6,6 +6,7 @@ Static site. No build step.
 |---|---|
 | `index.html` | Homepage: valuation form (hero), property search and new listings, free tools, areas |
 | `sell.html`, `let.html` | Lead-gen landing pages for vendors and landlords (valuation forms, `?loc=` pre-fills the area) |
+| `vendors.html` | Vendor guide: a five-step "offer accepted, what happens next" journey (conveyancing, mortgage lender, surveys, exchange, completion), tips, a moving-out checklist, FAQ and a valuation form. General guidance, so it needs the team's sign-off |
 | `landlords.html` | Landlord route: service comparison (Let only / Rent collect / Fully managed), "switching agents is easy", compliance check |
 | `hmo.html`, `student.html` | HMO landlord guidance and lead form; live student listings and a rental-appraisal form |
 | `estate-agents-<town>.html`, `areas.html` | 16 town pages (local listings, nearest office, lead form, FAQ) and the "Areas we cover" index |
@@ -16,11 +17,25 @@ Static site. No build step.
 | `properties.html` | Property search (grid, map, filters, saved homes, alerts) |
 | `property.html?id=<id>` | Property page: gallery, 360 tour, map, cost guide, viewing booking, lead capture |
 
-The nav is deliberately short: Sell, Let, Landlord Services, Areas we Cover, Property Search, Free Valuation.
+The nav has three dropdowns (Sell, Let, Landlords) plus Areas we Cover, Property Search and the Free Valuation button.
+
+### Navigation
+
+The menu is identical on every page, so it has one source of truth: `MENU` in `tools/sync-nav.js`. To add or rename a
+link, edit it there and run:
+
+```
+node tools/sync-nav.js
+node tools/build-pages.js
+```
+
+Run `sync-nav.js` first: it rewrites `<nav id="menu">` in every `*.html` (the header button keeps its page-specific
+target) and adds the footer's Vendor guide link, and the generator copies the header and footer from `sell.html`.
+The current page is marked up in `common.js` (`aria-current`), and a test fails if any page's nav drifts from the source.
 
 ### Generated pages
 
-The town pages, `areas.html`, `hmo.html`, `student.html`, `contact.html`, `about.html`, `tenants.html` and the six
+The town pages, `areas.html`, `vendors.html`, `hmo.html`, `student.html`, `contact.html`, `about.html`, `tenants.html` and the six
 document pages (`privacy`, `cookies`, `terms`, `complaints`, `careers`, `payments`) are **generated**.
 Edit `tools/build-pages.js` (town list, copy, FAQs, office assignments), then run:
 
@@ -113,17 +128,27 @@ from two sources, merged and de-duplicated:
 ```
 node feed/sync.js                          # both sources
 node feed/sync.js --adapter=site           # one source only
+node feed/sync.js --full                   # ignore the detail cache and refetch every listing (FEED_FULL=1 does the same)
 node --test feed/test/rightmove.test.js    # adapter tests
 ```
 
-- **Refresh every 30 minutes.** `.github/workflows/pages.yml` runs `node feed/sync.js` on a `*/30 * * * *` schedule
-  and redeploys. Listings are not committed back, so the repo history stays small. A failed scheduled refresh
-  skips the deploy, so the live site keeps its last good data. On a push, a failed refresh falls back to the
-  committed `data/`. Run it on demand from the Actions tab (**Run workflow**).
-  - GitHub cron is best effort (runs can start a few minutes late) and GitHub switches scheduled workflows off
-    after 60 days with no repository activity.
-  - For Render, Azure or self-hosting, set `FEED_REFRESH_MINUTES=30` and the server refreshes itself (see "Hosting"),
-    or run `node feed/sync.js` from cron or Task Scheduler instead.
+- **Every listing is refreshed at least once a day.** Each run re-reads the Rightmove search pages (so new, price-changed,
+  sold STC, let agreed and withdrawn listings show up straight away) and refetches the detail page of any listing that
+  changed. Cached details also expire after 24 hours (`FEED_DETAIL_MAX_AGE_HOURS`), and the daily run at 04:23 UTC
+  refetches everything from scratch, so reworded descriptions, new photos and floorplans arrive within a day. A
+  listing that disappears from Rightmove is removed from the site on the next run. A full Rightmove refresh takes
+  about a minute; a normal run takes a few seconds.
+- **Schedule.** `.github/workflows/pages.yml` runs `node feed/sync.js` twice an hour (`7,37 * * * *`, off the busy
+  :00 and :30 marks) plus the daily full refresh (`23 4 * * *`), and redeploys. Listings are not committed back, so
+  the repo history stays small. A failed scheduled refresh skips the deploy, so the live site keeps its last good
+  data. On a push, a failed refresh falls back to the committed `data/`. Run it on demand from the Actions tab
+  (**Run workflow**, tick **full** to refetch everything). The deploy step retries up to three times, because GitHub
+  sometimes cannot see a freshly uploaded artifact for a second or two.
+  - GitHub cron is best effort: it delays or drops runs when busy (in practice the preview refreshes a few times a
+    day, not every 30 minutes) and switches scheduled workflows off after 60 days with no repository activity.
+  - For Render, Azure or self-hosting, set `FEED_REFRESH_MINUTES=30` and the server refreshes itself every 30
+    minutes (see "Hosting"), or run `node feed/sync.js` from cron or Task Scheduler instead. The 24-hour detail
+    expiry applies there too, so no extra setting is needed for the daily full refresh.
 - **More Rightmove branches.** Set `RIGHTMOVE_BRANCHES="90144:Carlisle,90147:Penrith,<id>:<name>"`. The branch id is
   the number at the end of the branch's Rightmove URL.
 - **Safe by design.** The Rightmove adapter identifies itself, waits at least 0.8s between requests, retries
@@ -140,7 +165,7 @@ node --test feed/test/rightmove.test.js    # adapter tests
 ## Hosting
 
 **GitHub Pages preview** (current test link): `.github/workflows/pages.yml` publishes the static site on every push and
-every 30 minutes (after a feed refresh), with `noindex` added. Pages cannot run the viewing API, so property pages show
+whenever the feed refresh runs (see "Property feed"), with `noindex` added. Pages cannot run the viewing API, so property pages show
 the plain date/time enquiry form instead of the diary-based time picker. It also has no `robots.txt`, sitemap, old-site
 redirects or per-property page tags; those need the Node server (see "SEO and going live").
 

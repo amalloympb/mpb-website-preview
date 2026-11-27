@@ -72,10 +72,36 @@
           <img src="assets/logo-mpb.png" alt="My Property Box" width="156" height="52">
     </a>
     <nav id="menu" class="menu" aria-label="Main">
-      <a href="sell.html">Sell</a>
-      <a href="let.html">Let</a>
-      <a href="landlords.html">Landlord Services</a>
-      <a href="index.html#areas">Areas we Cover</a>
+      <div class="has-sub">
+        <a href="sell.html">Sell</a>
+        <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="sub-sell" aria-label="Sell pages"></button>
+        <div class="sub" id="sub-sell">
+          <a href="sell.html"><b>Sell your home</b><small>Free valuation and how we work</small></a>
+          <a href="vendors.html"><b>Vendor guide</b><small>Offer accepted? What happens next</small></a>
+          <a href="sell.html#auction"><b>Sell by auction</b><small>Modern Method of Auction with I Am Sold</small></a>
+          <a href="index.html#tool-vendors"><b>What will I take home?</b><small>Free selling cost calculator</small></a>
+        </div>
+      </div>
+      <div class="has-sub">
+        <a href="let.html">Let</a>
+        <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="sub-let" aria-label="Let pages"></button>
+        <div class="sub" id="sub-let">
+          <a href="let.html"><b>Let your property</b><small>Free appraisal and lettings service</small></a>
+          <a href="tenants.html"><b>Tenants</b><small>Find a home to rent</small></a>
+          <a href="student.html"><b>Student lets</b><small>Student homes and landlord appraisals</small></a>
+          <a href="properties.html?section=lets"><b>Properties to let</b><small>Search homes available now</small></a>
+        </div>
+      </div>
+      <div class="has-sub">
+        <a href="landlords.html">Landlords</a>
+        <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="sub-landlords" aria-label="Landlords pages"></button>
+        <div class="sub" id="sub-landlords">
+          <a href="landlords.html"><b>Property management</b><small>Management without the pressure</small></a>
+          <a href="hmo.html"><b>HMO landlords</b><small>Lettings and management for HMOs</small></a>
+          <a href="index.html#tool-landlords"><b>Landlord calculators</b><small>Free rent and yield tools</small></a>
+        </div>
+      </div>
+      <a href="areas.html">Areas we Cover</a>
       <a href="properties.html">Property Search</a>
       <a class="btn btn-mint btn-sm" href="index.html#valuation">Free Valuation</a>
     </nav>
@@ -160,6 +186,7 @@
     <div>
       <h4>Services</h4>
       <a href="sell.html">Sell</a>
+      <a href="vendors.html">Vendor guide</a>
       <a href="let.html">Let</a>
       <a href="landlords.html">Landlord services</a>
       <a href="hmo.html">HMO landlords</a>

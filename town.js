@@ -178,7 +178,7 @@
   addEventListener('resize', requestScroll);
 
   // Scroll reveals with a small stagger inside grids
-  const targets = $$('.sec-head, .lp-benefits article, .tn-card, .lp-faq details, .lp-magnet, .lp-areas');
+  const targets = $$('.sec-head, .lp-benefits article, .tn-card, .vg-step, .lp-faq details, .lp-magnet, .lp-areas');
   targets.forEach(n => {
     n.classList.add('reveal');
     const sibs = [...n.parentElement.children].filter(c => targets.includes(c));

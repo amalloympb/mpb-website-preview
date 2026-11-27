@@ -1103,7 +1103,213 @@ const DOC_PAGES = [
   }
 ];
 
+// ---- Vendor guide: what happens after an offer is accepted ----
+const VENDOR_GENERAL = 'General guidance for sellers in England, not legal advice. Your conveyancer will advise you on the legal detail of your sale.';
+
+const VENDOR_STEPS = [
+  {
+    h: 'The conveyancing process',
+    p: 'Conveyancing is the legal work of transferring ownership of your home to the buyer. A solicitor or licensed conveyancer handles it, and it starts as soon as your sale is agreed.',
+    sub: [
+      ['Instruction and draft contract', 'You instruct your conveyancer. They request your title deeds and prepare the draft contract.'],
+      ['Searches and enquiries', 'The buyer\u2019s conveyancer orders searches, such as local authority and environmental searches, and raises questions about the property. Prompt, complete answers keep things moving.'],
+      ['Fixtures and fittings', 'You confirm what is included in the sale, usually on a fixtures and fittings form that goes alongside the property information form.']
+    ],
+    tip: 'You will be asked for ID and proof of ownership so your conveyancer can complete their checks. Ask us if you would like an introduction to conveyancing professionals.'
+  },
+  {
+    h: 'Tell your mortgage lender',
+    p: 'If you still have a mortgage, let your lender know that you have agreed a sale and ask for a redemption statement. It shows exactly how much you need to repay on completion, including any early repayment charges.',
+    tip: 'Knowing the figure early means no surprises about what you will have left. If you plan to take your mortgage with you to your next home, speak to your lender about that too.'
+  },
+  {
+    h: 'Surveys and valuations',
+    p: 'Your buyer will usually arrange a survey or a valuation for their lender. These range from a basic valuation to a full structural survey, depending on the property and what the buyer needs.',
+    tip: 'A survey is mainly for the buyer\u2019s peace of mind, but it can raise questions or a request to renegotiate. Make access easy, and keep guarantees and certificates to hand.'
+  },
+  {
+    h: 'Exchange of contracts',
+    p: 'This is the moment your sale becomes legally binding. Both sides sign identical contracts, the buyer\u2019s conveyancer sends the deposit to yours, and a completion date is fixed.',
+    tip: 'Until contracts are exchanged, either side can still change their mind. Make sure your mortgage repayment and your move are lined up before you exchange, as it is very hard to back out afterwards.'
+  },
+  {
+    h: 'Completion day',
+    p: 'Completion is when the sale is finalised and ownership passes to the buyer. Your conveyancer receives the balance from the buyer\u2019s conveyancer, repays your mortgage if you have one and sends the remainder to you.',
+    tip: 'Keys are normally released through us, and you need to be out by the agreed time. The exact timing depends on when the money moves through the chain, so allow for a full day.'
+  }
+];
+
+const vendorsPage = () => {
+  const faq = [
+    ['When is my sale legally binding?', 'In England, a sale is not legally binding until contracts are exchanged. Until then, either side can withdraw, which is why it is worth keeping things moving.'],
+    ['How long from sale agreed to completion?', 'It depends on the chain, the type of mortgage and how quickly everyone responds, so every sale is different. Your agent will talk you through realistic timescales for your move.'],
+    ['What is a redemption statement?', 'A statement from your mortgage lender showing how much you need to repay to clear your mortgage on a given date, including any early repayment charges. Ask for one as soon as your sale is agreed.'],
+    ['Do I need to be at the property on completion day?', 'You do not usually need to be there, but you do need to have moved out by the agreed time and arranged the keys with your agent. Your conveyancer and agent will confirm the details.'],
+    ['What if the buyer asks to renegotiate after the survey?', 'It can happen if a survey finds something unexpected. Talk to us before you respond, and we can help you weigh up your options and keep the sale moving.'],
+    ['Can I sell by auction?', 'Yes. We work in partnership with I Am Sold on the Modern Method of Auction, with a 56-day completion timescale and no estate agency selling fees payable to My Property Box.'],
+    ['Is this legal advice?', VENDOR_GENERAL]
+  ];
+  const tips = [
+    ['key', 'Instruct your conveyancer early', 'The sooner your conveyancer has your details, the sooner they can request your title deeds and send out the draft contract.'],
+    ['shield', 'Have your ID ready', 'Photo ID, proof of address and your mortgage details help your conveyancer complete their checks without delay.'],
+    ['search', 'Gather your documents', 'Guarantees, gas and electrical certificates, building regulations sign-offs for any work you have had done, and your energy performance certificate answer questions before they are asked.'],
+    ['bolt', 'Answer enquiries quickly', 'A slow reply can hold up the whole chain. Respond to your conveyancer as soon as you can, and ask if anything is unclear.'],
+    ['users', 'Keep in touch with us', 'Tell us early if anything changes, so we can help keep everyone in the chain informed.'],
+    ['cal', 'Plan around exchange', 'Until contracts are exchanged the date is not fixed. Avoid non-refundable commitments until you have a firm completion date.']
+  ];
+  const moving = [
+    'Book your removals once your completion date is fixed.',
+    'Take final gas, electricity and water meter readings on the day, and keep a photo of each.',
+    'Tell your energy, water, broadband and council tax providers when you are leaving.',
+    'Arrange mail redirection with Royal Mail.',
+    'Leave the property empty and clean, including the loft, garage and garden, as agreed in the contract.',
+    'Leave the keys, manuals, guarantees and any items included in the sale.',
+    'Keep your phone to hand so your conveyancer and agent can reach you.'
+  ];
+  const more = [
+    ['users', 'Services under one roof', 'Access to conveyancing, financial and surveying professionals, plus photography, drone footage and premium marketing.', ['sell.html#one-roof', 'See what is on offer']],
+    ['bolt', 'Sell by auction', 'We work with I Am Sold on the Modern Method of Auction: a 56-day completion timescale and no estate agency selling fees payable to My Property Box.', ['sell.html#auction', 'Find out more']],
+    ['calc', 'What will I take home?', 'See what is left after your mortgage and the costs of selling are paid, and email yourself the breakdown.', ['index.html#tool-vendors', 'Open the calculator']]
+  ];
+
+  const stepHtml = (s, i) => `        <li class="vg-step">
+          <div class="vg-badge" aria-hidden="true"><span>Step</span><b>${i + 1}</b></div>
+          <div class="vg-body">
+            <h3><span class="sr-only">Step ${i + 1}: </span>${esc(s.h)}</h3>
+            <p>${esc(s.p)}</p>${s.sub ? `
+            <ol class="vg-sub">
+              ${s.sub.map(([t, d]) => `<li><b>${esc(t)}.</b> ${esc(d)}</li>`).join('\n              ')}
+            </ol>` : ''}
+            <p class="vg-tip"><b>Good to know</b>${esc(s.tip)}</p>
+          </div>
+        </li>`;
+
+  return head({
+    title: 'Vendor Guide | Sale Agreed: What Happens Next | My Property Box',
+    desc: 'Offer accepted on your home? Our vendor guide explains what happens next, from conveyancing and surveys to exchange and completion day, in five clear steps.',
+    file: 'vendors.html',
+    ld: [faqLd(faq)]
+  }) + `
+<main id="main">
+
+  <section class="hero lp-hero" id="start">
+    ${HERO_IMG}
+    <div class="wrap hero-inner">
+      <div class="lp-copy">
+        <p class="eyebrow">Vendor guide &middot; Sale agreed</p>
+        <h1>Offer accepted? <em>Here&rsquo;s what happens next.</em></h1>
+        <p class="lead">${esc('Congratulations. Agreeing a sale is a big step, and there is still some way to go before the keys change hands. This guide walks you through what happens next, in plain English.')}</p>
+        <ul class="lp-pts">
+          <li><svg class="ic"><use href="#i-check"/></svg>Five clear steps from sale agreed to completion</li>
+          <li><svg class="ic"><use href="#i-shield"/></svg>General guidance for sellers in England</li>
+          <li><svg class="ic"><use href="#i-pin"/></svg>Your local team alongside you every step of the way</li>
+        </ul>
+        <div class="row">
+          <a class="btn btn-mint" href="#steps">See what happens next</a>
+          <a class="btn btn-ghost" href="#get-started">Thinking of selling?</a>
+        </div>
+        ${MINI}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="steps" aria-labelledby="steps-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="kicker">After you accept an offer</p>
+        <h2 id="steps-title">Here&rsquo;s what to <em>expect.</em></h2>
+        <p class="sub">Five steps from accepting an offer to handing over the keys. Your own sale may take a slightly different path, so your agent and conveyancer will guide you through the detail.</p>
+      </header>
+      <ol class="vg-steps">
+${VENDOR_STEPS.map(stepHtml).join('\n')}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section alt" id="tips" aria-labelledby="tips-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="kicker">Keep it moving</p>
+        <h2 id="tips-title">Six ways to keep your sale <em>on track.</em></h2>
+        <p class="sub">Most delays come down to paperwork and replies. A little preparation goes a long way.</p>
+      </header>
+      <div class="lp-benefits">
+        ${tips.map(benefit).join('\n        ')}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="moving" aria-labelledby="moving-title">
+    <div class="wrap lp-split">
+      <header class="sec-head">
+        <p class="kicker">Moving out</p>
+        <h2 id="moving-title">Your moving&#8209;out <em>checklist.</em></h2>
+        <p class="sub">A few jobs to tick off before completion day, so the handover goes smoothly.</p>
+      </header>
+      <ul class="vg-check">
+        ${moving.map(t => `<li><svg class="ic"><use href="#i-check"/></svg><span>${esc(t)}</span></li>`).join('\n        ')}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section alt" id="more" aria-labelledby="more-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="kicker">More for sellers</p>
+        <h2 id="more-title">Support <em>along the way.</em></h2>
+        <p class="sub">Everything for your sale, under one roof.</p>
+      </header>
+      <div class="lp-benefits">
+        ${more.map(benefit).join('\n        ')}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="valuation" aria-labelledby="val-title">
+    <div class="wrap lp-process">
+      <header class="sec-head">
+        <p class="kicker">Not sold yet?</p>
+        <h2 id="val-title">Thinking of <em>selling your home?</em></h2>
+        <p class="sub">Start with a free, no-obligation valuation from your local expert.</p>
+        <ul class="tier-list">
+          <li><svg class="ic"><use href="#i-check"/></svg>A free valuation, with no obligation to instruct us</li>
+          <li><svg class="ic"><use href="#i-pin"/></svg>A local expert for your postcode, from seven offices</li>
+          <li><svg class="ic"><use href="#i-360"/></svg>Rightmove, our own property search and 360&deg; virtual tours</li>
+        </ul>
+      </header>
+${leadForm({
+    source: 'vendors', label: 'Free valuation request', heading: 'Get your free valuation',
+    sub: 'Tell us about your property and where to reach you. A local expert will be in touch.',
+    intent: hiddenIntent('sell'), cta: 'Get my free valuation', call: CALL_US,
+    done: '<a class="btn btn-navy" href="index.html#tool-vendors">What will I take home?</a>\n            <a class="btn btn-line" href="properties.html?section=sales">See homes for sale</a>'
+  })}
+    </div>
+  </section>
+
+  <section class="section alt" id="faq" aria-labelledby="faq-title">
+    <div class="wrap lp-faq-wrap">
+      <header class="sec-head">
+        <p class="kicker">Questions</p>
+        <h2 id="faq-title">Before you <em>exchange.</em></h2>
+        <p class="sub">Straight answers to what sellers ask us most.</p>
+      </header>
+      <div>
+        <div class="lp-faq">
+          ${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n          ')}
+        </div>
+      </div>
+    </div>
+  </section>
+
+${ctaBand('Ready to <em>sell?</em>', 'Start with a free valuation. No obligation, and handled by your local team.',
+    '<a class="btn btn-mint" href="#get-started">Get my free valuation</a>',
+    '<button type="button" class="btn btn-ghost" data-call>Call us</button>')}
+</main>
+` + tail('#get-started');
+};
+
 PAGES.forEach(p => write(fileOf(p), townPage(p)));
+write('vendors.html', vendorsPage());
 SERVICE_PAGES.forEach(c => write(c.file, servicePage(c)));
 DOC_PAGES.forEach(c => write(c.file, docPage(c)));
 write('areas.html', areasPage());

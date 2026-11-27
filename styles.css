@@ -45,7 +45,24 @@ html[data-theme=dark] .theme .sun{display:block}
 .menu a:not(.btn):hover{opacity:1}
 .menu a:not(.btn)::after{content:"";position:absolute;left:0;bottom:2px;height:1px;width:100%;background:var(--mint);transform:scaleX(0);transform-origin:0 50%;transition:transform .4s cubic-bezier(.2,.7,.2,1)}
 .menu a:not(.btn):hover::after,.menu a[aria-current=page]:not(.btn)::after{transform:scaleX(1)}
-.menu a[aria-current=page]:not(.btn){opacity:1}
+.menu a[aria-current=page]:not(.btn),.menu a.on:not(.btn){opacity:1}
+.menu a.on:not(.btn)::after,.menu .has-sub.on>a:not(.btn)::after{transform:scaleX(1)}
+.menu .has-sub.on>a:not(.btn){opacity:1}
+.menu .has-sub{position:relative;display:flex;align-items:center;flex:none}
+.menu a:not(.btn),.menu .btn{white-space:nowrap}
+.menu .sub-toggle{width:20px;height:34px;margin-left:0;background:none;border:0;color:inherit;cursor:pointer;display:grid;place-items:center;opacity:.75;transition:opacity .3s}
+.menu .sub-toggle:hover,.menu .has-sub.open .sub-toggle{opacity:1}
+.menu .sub-toggle::before{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform .3s}
+.menu .has-sub.open .sub-toggle::before{transform:translateY(1px) rotate(225deg)}
+.menu .sub{position:absolute;top:calc(100% + 16px);left:-20px;z-index:3;min-width:320px;padding:8px;background:rgba(7,25,43,.97);border:1px solid rgba(255,255,255,.12);border-top:2px solid var(--mint);box-shadow:0 30px 60px -22px rgba(0,0,0,.65);backdrop-filter:blur(16px);text-transform:none;letter-spacing:0;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,transform .25s,visibility 0s .25s}
+.menu .sub::before{content:"";position:absolute;left:0;right:0;top:-18px;height:18px}
+.menu .has-sub.open .sub{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.menu .sub a:not(.btn){display:block;padding:12px 14px;opacity:1;border-left:2px solid transparent;transition:background .25s,border-color .25s}
+.menu .sub a:not(.btn)::after{display:none}
+.menu .sub b{display:block;font:500 .86rem/1.3 Roboto,sans-serif;letter-spacing:.02em;color:#fff;transition:color .25s}
+.menu .sub small{display:block;margin-top:2px;font:400 .76rem/1.4 Roboto,sans-serif;letter-spacing:0;color:rgba(255,255,255,.62)}
+.menu .sub a:not(.btn):hover,.menu .sub a:not(.btn):focus-visible{background:rgba(145,209,185,.1);border-left-color:var(--mint)}
+.menu .sub a:hover b,.menu .sub a[aria-current=page] b{color:var(--mint)}
 .burger{display:none;background:none;border:0;width:44px;height:44px;position:relative;cursor:pointer}
 .burger span{position:absolute;left:10px;right:10px;height:1px;background:#fff;transition:.35s}
 .burger span:first-child{top:18px}.burger span:last-child{top:26px}
@@ -518,7 +535,11 @@ html[data-theme=dark] .ck input:checked+.box{color:var(--navy-d)}
   .menu{gap:clamp(14px,1.4vw,20px);letter-spacing:.1em}
   .menu .btn-sm{padding:14px 18px}
 }
+@media(min-width:1081px) and (max-width:1180px){
+  .menu{letter-spacing:.07em}
+}
 @media(min-width:1281px){
+  .menu{gap:20px}
   .callbtn{width:auto;padding:0 18px}
   .callbtn span{display:inline;margin-left:10px}
 }
@@ -531,6 +552,18 @@ html[data-theme=dark] .ck input:checked+.box{color:var(--navy-d)}
   .menu.open a:not(.btn){opacity:1;transform:none;transition-delay:calc(.2s + var(--i,0) * .05s)}
   .menu a:not(.btn)::after{display:none}
   .menu .btn{margin-top:30px;font:500 .74rem Roboto,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+  .menu .has-sub{flex-wrap:wrap;width:100%}
+  .menu{justify-content:flex-start}
+  .menu>:first-child{margin-top:auto}
+  .menu>:last-child{margin-bottom:auto}
+  .menu .sub-toggle{width:44px;height:44px;margin-left:4px;opacity:.9}
+  .menu .sub{position:static;flex:0 0 100%;min-width:0;max-height:0;overflow:hidden;padding:0 0 0 40px;background:none;border:0;box-shadow:none;backdrop-filter:none;opacity:1;transform:none;visibility:hidden;transition:max-height .45s ease,visibility 0s .45s}
+  .menu .sub::before{display:none}
+  .menu .has-sub.open .sub{max-height:360px;visibility:visible;transition:max-height .45s ease}
+  .menu .sub a:not(.btn){counter-increment:none;padding:9px 0 9px 14px;font:400 1.05rem/1.3 Roboto,sans-serif;transform:none}
+  .menu .sub a:not(.btn)::before{content:none}
+  .menu .sub b{font:400 1.05rem/1.3 Roboto,sans-serif;letter-spacing:0;color:rgba(255,255,255,.82)}
+  .menu .sub small{display:none}
   .nav-inner{height:76px}.brand img{height:44px}
 }
 @media(max-width:1020px){
