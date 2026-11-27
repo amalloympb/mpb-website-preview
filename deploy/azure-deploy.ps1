@@ -189,7 +189,8 @@ if (-not $ok) { Write-Warning "No healthy response yet. Check the logs: az webap
 Write-Host ''
 Write-Host "Site: $url"
 Write-Host 'Next steps:'
-Write-Host '  - Forms run in preview mode (nothing is sent) until LEAD.endpoint is set in common.js, then redeploy.'
+if ($DiaryMode -eq 'demo') { Write-Host '  - DEMO MODE: enquiries are only written to a private log, never emailed. Re-run with -DiaryMode live and set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM and LEAD_EMAIL_TO before real use.' }
+else { Write-Host '  - Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM and LEAD_EMAIL_TO (README, "Lead capture"), then submit a test enquiry and check it arrives.' }
 Write-Host '  - Add CRM secrets as app settings, never in code, for example:'
 Write-Host "      az webapp config appsettings set -n $AppName -g $ResourceGroup --settings VECO_CLIENT_ID=... VECO_CLIENT_SECRET=... VECO_RESOURCE_IDS=..."
 Write-Host '  - The property feed refreshes itself every 30 minutes from inside the server (FEED_REFRESH_MINUTES).'

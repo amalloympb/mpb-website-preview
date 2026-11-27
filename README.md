@@ -229,6 +229,8 @@ az login
 - Add CRM secrets afterwards as app settings, never in code:
   `az webapp config appsettings set -n <app> -g rg-mpb-preview --settings VECO_CLIENT_ID=... VECO_CLIENT_SECRET=... VECO_RESOURCE_IDS=...`
 - Remove everything when finished: `az group delete --name rg-mpb-preview`.
+- **Go-live run sheet:** `deploy/GO-LIVE-RUNSHEET.md` is the ordered checklist for the cut-over (deploy, test, DNS records,
+  certificate, go-live settings, SEO, rollback).
 - Checked without an Azure subscription: the zip builds with Linux-style paths, the extracted package starts with the
   production settings and serves the pages and `/api/health`, and the script stops cleanly when not signed in. It has
   not yet been run against a real subscription.
