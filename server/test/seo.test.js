@@ -106,6 +106,13 @@ test('local team cards (areas and contact pages) each have an area photo, a call
       assert.match(c, /<button[^>]*data-call="[a-z]+" data-callback="true"/, `${f} card has a callback button`);
       assert.match(c, /<li><a href="estate-agents-[a-z-]+\.html">/, `${f} card lists the towns it covers`);
     }
+    const by = name => cards.find(c => c.includes(`>${name} office<`));
+    assert.match(by('Northallerton'), /Harrogate[\s\S]*Scarborough/, `${f} Northallerton card lists the major North Yorkshire towns`);
+    assert.match(by('Darlington'), />Chester-le-Street</, `${f} Darlington card lists major County Durham towns`);
+    assert.match(by('Newcastle'), />Whitley Bay</, `${f} Newcastle card lists major Tyne and Wear and Northumberland towns`);
+    for (const o of ['Carlisle', 'Penrith', 'Kendal']) {
+      assert.match(by(o), /<h3>Carlisle, Penrith and Kendal<\/h3>/, `${f} ${o} card names the three towns, not Cumbria`);
+    }
   }
 });
 

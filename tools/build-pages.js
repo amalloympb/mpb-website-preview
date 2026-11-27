@@ -61,6 +61,14 @@ const AREA_PHOTOS = {
 };
 const areaPhoto = (id, w) => `https://images.unsplash.com/${id}?w=${w}&auto=format&fit=crop&q=62`;
 
+// Major towns an office also looks after that do not have their own page. They show as plain tags after the linked towns.
+// Keep common.js COVER_TOWNS in step so the "we have local experts covering" hint recognises them too.
+const OFFICE_EXTRA = {
+  darlington: ['Seaham', 'Chester-le-Street', 'Consett', 'Peterlee', 'Spennymoor', 'Stanley', 'Barnard Castle', 'Shildon'],
+  newcastle: ['Gosforth', 'Jesmond', 'Tynemouth', 'North Shields', 'Whitley Bay', 'Wallsend', 'Washington', 'Jarrow', 'Ashington', 'Morpeth', 'Cramlington', 'Hexham'],
+  northallerton: ['Richmond', 'Catterick', 'Thirsk', 'Bedale', 'Leyburn', 'Ripon', 'Harrogate', 'Skipton', 'Scarborough', 'Whitby', 'Malton', 'Selby']
+};
+
 // The local team card used on the Areas and Contact pages: a photo of the area, the two ways to get in touch
 // (tap to call, or ask for a callback), then the towns the office looks after.
 const officeCard = o => {
@@ -81,7 +89,8 @@ const officeCard = o => {
           <div class="tn-areas">
             <p class="tn-lbl" id="tn-areas-${o.id}">Areas covered</p>
             <ul aria-labelledby="tn-areas-${o.id}">
-              ${towns.map(t => `<li><a href="${fileOf(t)}"><svg class="ic"><use href="#i-pin"/></svg>${esc(t.name)}</a></li>`).join('\n              ')}
+              ${[...towns.map(t => `<li><a href="${fileOf(t)}"><svg class="ic"><use href="#i-pin"/></svg>${esc(t.name)}</a></li>`),
+                ...(OFFICE_EXTRA[o.id] || []).map(n => `<li><span class="tn-tag"><svg class="ic"><use href="#i-pin"/></svg>${esc(n)}</span></li>`)].join('\n              ')}
             </ul>
           </div>
         </article>`;

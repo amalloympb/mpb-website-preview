@@ -42,6 +42,7 @@ button.btn-line,button.btn-ghost{background:transparent}
 .tn-areas ul{list-style:none;display:flex;flex-wrap:wrap;gap:8px}
 .tn-areas a{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 14px;background:var(--soft);border:1px solid var(--line);color:var(--head);font-size:.9rem;transition:border-color .3s,color .3s}
 .tn-areas a:hover{border-color:var(--acc);color:var(--acc-t)}
+.tn-areas .tn-tag{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 14px;background:transparent;border:1px solid var(--line);color:var(--muted);font-size:.9rem}
 .tn-areas .ic{width:14px;height:14px;color:var(--acc)}
 
 @media(max-width:1020px){
