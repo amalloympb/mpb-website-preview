@@ -342,7 +342,6 @@
     };
     [dep, term, rate].forEach(x => x.addEventListener('input', update));
     update();
-    $('#mortBtn').addEventListener('click', () => focusEnquiry({ type: 'question', position: 'needs mortgage advice', message: 'I\u2019d like to talk to a mortgage adviser about this property.' }));
   };
 
   const letsCalc = p => {

@@ -47,6 +47,7 @@ html[data-theme=dark] .lp-benefits article{--spot:rgba(145,209,185,.14)}
 .lp-split .sec-head{margin-bottom:0}
 .lp-roof{list-style:none;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-left:1px solid var(--line)}
 .lp-roof li{display:flex;align-items:center;gap:18px;padding:26px 24px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface);font:500 .84rem Roboto,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--head)}
+.lp-roof li:last-child:nth-child(odd){grid-column:1/-1}
 .lp-roof .ic{box-sizing:content-box;width:24px;height:24px;padding:11px;border-radius:50%;background:var(--acc);color:var(--navy-d);stroke-width:1.4}
 
 /* AUCTION */

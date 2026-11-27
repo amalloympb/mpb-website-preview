@@ -67,6 +67,9 @@ footer or About page, and rebuild.
 - The sales page has a "Services under one roof" block and an "Auction in another box" block (with the I Am Sold
   Modern Method of Auction wording supplied by the business) plus an auction FAQ.
 - Financial Services has been removed from the site. The landlords page has a "Free management review" tile in its place.
+- The business cannot give mortgage advice, so no page offers it (no "Financial" tile on the sales page, no "Speak to a
+  mortgage adviser" button or buyer-position option on property pages). The calculators and "not mortgage advice"
+  disclaimers stay. `seo.test.js` fails if mortgage advice is offered again.
 - Property totals are not advertised. A count appears only after a visitor narrows a search.
 - The accent is the logo mint (`--acc`). Small text uses `--acc-t` (navy on light backgrounds) so it stays legible.
   Change both in the theme tokens at the top of `styles.css`.

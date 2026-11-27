@@ -1184,7 +1184,7 @@ const vendorsPage = () => {
     'Keep your phone to hand so your conveyancer and agent can reach you.'
   ];
   const more = [
-    ['users', 'Services under one roof', 'Access to conveyancing, financial and surveying professionals, plus photography, drone footage and premium marketing.', ['sell.html#one-roof', 'See what is on offer']],
+    ['users', 'Services under one roof', 'Access to conveyancing and surveying professionals, plus photography, drone footage and premium marketing.', ['sell.html#one-roof', 'See what is on offer']],
     ['bolt', 'Sell by auction', 'We work with I Am Sold on the Modern Method of Auction: a 56-day completion timescale and no estate agency selling fees payable to My Property Box.', ['sell.html#auction', 'Find out more']],
     ['calc', 'What will I take home?', 'See what is left after your mortgage and the costs of selling are paid, and email yourself the breakdown.', ['index.html#tool-vendors', 'Open the calculator']]
   ];

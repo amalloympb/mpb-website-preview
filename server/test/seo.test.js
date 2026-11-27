@@ -109,6 +109,13 @@ test('local team cards (areas and contact pages) each have an area photo, a call
   }
 });
 
+test('no page offers mortgage advice (the business cannot give it)', () => {
+  for (const f of fs.readdirSync(ROOT).filter(n => n.endsWith('.html')).concat('property.js')) {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/not (?:an offer or )?(?:mortgage|financial) advice/gi, '');
+    assert.doesNotMatch(src, /mortgage (?:advice|adviser|advisor|broker)|conveyancing, financial|<span>Financial<\/span>/i, `${f} offers mortgage or financial advice`);
+  }
+});
+
 test('robots.txt blocks everything until indexing is switched on', () => {
   assert.equal(seo.robotsTxt({ allow: false }), 'User-agent: *\nDisallow: /\n');
   const on = seo.robotsTxt({ allow: true });
