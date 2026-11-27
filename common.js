@@ -222,9 +222,9 @@ const OFFICES = [
   { id: 'darlington', name: 'Darlington', area: 'County Durham & Tees Valley', phone: '01325 582 101', lat: 54.5233, lng: -1.5528 },
   { id: 'newcastle', name: 'Newcastle', area: 'Tyne & Wear and Northumberland', phone: '0191 212 0400', lat: 54.9783, lng: -1.6178 },
   { id: 'northallerton', name: 'Northallerton', area: 'North Yorkshire', phone: '01609 777 757', lat: 54.3381, lng: -1.4343 },
-  { id: 'carlisle', name: 'Carlisle', area: 'Carlisle, Penrith and Kendal', phone: '01228 810 799', lat: 54.8951, lng: -2.9382 },
-  { id: 'penrith', name: 'Penrith', area: 'Carlisle, Penrith and Kendal', phone: '01768 840 619', lat: 54.6641, lng: -2.7527 },
-  { id: 'kendal', name: 'Kendal', area: 'Carlisle, Penrith and Kendal', phone: '01539 885 699', lat: 54.3283, lng: -2.7487 }
+  { id: 'carlisle', name: 'Carlisle', area: 'Carlisle', phone: '01228 810 799', lat: 54.8951, lng: -2.9382 },
+  { id: 'penrith', name: 'Penrith', area: 'Penrith', phone: '01768 840 619', lat: 54.6641, lng: -2.7527 },
+  { id: 'kendal', name: 'Kendal', area: 'Kendal', phone: '01539 885 699', lat: 54.3283, lng: -2.7487 }
 ];
 const telHref = phone => 'tel:+44' + phone.replace(/\D/g, '').slice(1);
 
