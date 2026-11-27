@@ -330,7 +330,7 @@ const DONE_VIA = { phone: 'by phone', email: 'by email', text: 'by text message'
 const showDone = (preview, d) => {
   const first = (d.name || '').split(/\s+/)[0];
   $('#wzDoneTitle').textContent = first ? `Thank you, ${first}` : 'Thank you';
-  $('#wzDoneMsg').textContent = `We've got your details, and a local expert will be in touch ${DONE_VIA[d.contact_pref] || ''} ${DONE_WHAT[d.intent] || ''}.`.replace(/\s+/g, ' ').replace(' .', '.');
+  $('#wzDoneMsg').textContent = `We've got your details, and a local expert will be in touch ${DONE_VIA[d.contact_pref] || ''} ${DONE_WHAT[d.intent] || ''}.`.replace(/\s+/g, ' ').replace(' .', '.') + apprNote(d);
   $('#wzPreview').hidden = !preview;
   wz.classList.add('is-done');
   heroEl.classList.add('is-wizard');

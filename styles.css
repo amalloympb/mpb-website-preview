@@ -460,6 +460,7 @@ dialog.call-dlg form{padding:0}
 .inp input::-webkit-outer-spin-button,.inp input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .inp input::placeholder{color:#9aa5ae}
 .inp select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a97a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right center/16px no-repeat}
+.inp input[type=date]{-moz-appearance:auto;appearance:auto;font-family:inherit;min-height:1.6em}
 .inp select option{background:var(--surface);color:var(--text)}
 .hint{font-size:.84rem;line-height:1.4;color:var(--muted)}
 

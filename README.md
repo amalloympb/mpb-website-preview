@@ -115,19 +115,32 @@ The property page can offer real viewing times based on the negotiators' diaries
   postcodes.io. Other clients' addresses and negotiator names are never exposed to the browser.
 - **Booking requests.** A request re-checks availability, then records the lead (`server/data/leads.jsonl`), places
   a temporary hold so the slot is not offered twice, and sends it on by email and `LEAD_WEBHOOK_URL` (see Lead
-  capture). The visitor is told the time is *requested* and the team will confirm. Nothing is written back to the CRM.
+  capture). The visitor is told the time is *requested* and the team will confirm. The diary adapter itself never
+  writes to the CRM; website requests reach Veco through the separate CRM adapter below.
+- **Veco CRM adapter** (`server/veco-crm.js`, off until configured). When a request comes in, it creates a Veco
+  **contact** (address filled in where known, existing contacts reused), a **lead**, a note, and a sales or lettings
+  **opportunity** for viewings and appraisals. **Appraisal (valuation) requests also get a Pending "Market Appraisal"
+  diary entry** at the right office, built from the day and time of day the visitor prefers; viewings never get a diary
+  entry, and callbacks and general enquiries are contact + lead only. It is additive: the private log and staff email
+  still happen, the staff email says whether Veco was updated, and a Veco failure never fails the visitor's request
+  (3 failures in a row pause the sync for a minute; `VECO_SYNC_PER_HOUR` caps volume). Outcomes are logged to
+  `veco-sync.jsonl`. Settings: `VECO_CLIENT_ID`/`VECO_CLIENT_SECRET`, one `VECO_OFFICE_<OFFICE>` per office, and
+  `VECO_APPRAISER_DEFAULT` for diary entries (see `server/.env.example`; `node server/veco-check.js` lists the office
+  ids). Veco has no delete endpoints, so test with one staff-owned request first. It is tested against a fake Veco
+  (`server/test/veco-crm.test.js`) only: the live opportunity payload and whether Veco emails diary attendees are
+  unverified, which is why the visitor is not attached to the diary entry unless `VECO_APPRAISAL_ATTACH_CONTACT=1`.
 - **Per-CRM adapters** (`server/diary/`):
 
 | Source | State |
 |---|---|
 | Demo (`DIARY_MODE=demo`) | Deterministic sample diaries, clearly labelled "Demo availability" on the page |
-| Veco | Read-only adapter built from the Veco Plus scheduler API, used only for properties whose feed `source` is `veco`. Veco's identity server advertises the `client_credentials` grant and the `scheduler-service` scope, but a client must be issued by Veco (`VECO_CLIENT_ID`, `VECO_CLIENT_SECRET`). Then run `node server/veco-check.js` to confirm the token and list the staff ids for `VECO_RESOURCE_IDS`. Bookings are still recorded as requests, not written into the Veco diary (needs Veco's create-appointment or lead endpoint) |
+| Veco | Read-only adapter built from the Veco Plus scheduler API, used only for properties whose feed `source` is `veco`. Veco's identity server advertises the `client_credentials` grant and the `scheduler-service` scope, but a client must be issued by Veco (`VECO_CLIENT_ID`, `VECO_CLIENT_SECRET`). Then run `node server/veco-check.js` to confirm the token and list the staff ids for `VECO_RESOURCE_IDS` (and the Veco office ids for the CRM). Bookings are still recorded as requests, not written into the Veco diary; website requests reach the Veco CRM through the separate adapter (`VECO_CRM` settings in `server/.env.example`) |
 | Jupix, MRI, Cumbria offices | No adapter yet (needs their API access); these properties fall back to the plain enquiry form |
 
   Add a source by creating `server/diary/<name>.js` that exports `{ name, configured(), getBusy({ fresh }) }`
   (`getBusy` resolves to the negotiators and their events, as in `mock.js` / `veco.js`), and choosing it in
   `server/diary/index.js`.
-- **Tests:** `node --test --test-concurrency=1 server/test/engine.test.js server/test/api.test.js server/test/veco.test.js server/test/mail.test.js server/test/leads.test.js server/test/leads-cap.test.js server/test/seo.test.js server/test/redirects.test.js server/test/refresh.test.js server/test/siteconfig.test.js feed/test/rightmove.test.js feed/test/sync-source.test.js`
+- **Tests:** `node --test --test-concurrency=1 server/test/engine.test.js server/test/api.test.js server/test/veco.test.js server/test/veco-crm.test.js server/test/mail.test.js server/test/leads.test.js server/test/leads-cap.test.js server/test/seo.test.js server/test/redirects.test.js server/test/refresh.test.js server/test/siteconfig.test.js feed/test/rightmove.test.js feed/test/sync-source.test.js`
 - **Deploying:** run behind HTTPS with `HOST=0.0.0.0` and `TRUST_PROXY=1`. Keep `server/.env` and `server/data/`
   private (they are in `.gitignore`, and the server refuses to serve `server/`, `feed/` and dotfiles).
 - Unverified until tested on real Veco data: recurrence numbering, time zone handling of repeating events and

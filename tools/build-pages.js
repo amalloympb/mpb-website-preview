@@ -188,7 +188,9 @@ const leadForm = o => `      <form class="wz lp-card" id="get-started" data-sour
             <label class="fld full"><span class="lbl">${esc(o.locLabel || 'Property postcode or town')}</span><span class="inp"><input type="text" name="location" value="${esc(o.location || '')}" placeholder="e.g. DL1 5NA" autocomplete="off"${o.locOptional ? '' : ' required data-msg="Please tell us where the property is."'}></span><span class="hint wz-cover" data-cover aria-live="polite"></span></label>
             <label class="fld full"><span class="lbl">Full name</span><span class="inp"><input type="text" name="name" autocomplete="name" required data-msg="Please enter your name."></span></label>
             <label class="fld"><span class="lbl">Email</span><span class="inp"><input type="email" name="email" autocomplete="email" inputmode="email" required data-v="email" data-msg="Please enter your email address."></span></label>
-            <label class="fld"><span class="lbl">Phone</span><span class="inp"><input type="tel" name="phone" autocomplete="tel" inputmode="tel" required data-v="phone" data-msg="${esc(o.phoneMsg || 'Please enter a phone number so we can arrange your visit.')}"></span></label>
+            <label class="fld"><span class="lbl">Phone</span><span class="inp"><input type="tel" name="phone" autocomplete="tel" inputmode="tel" required data-v="phone" data-msg="${esc(o.phoneMsg || 'Please enter a phone number so we can arrange your visit.')}"></span></label>${o.noAppraisal ? '' : `
+            <label class="fld"><span class="lbl">Preferred day <small>(optional)</small></span><span class="inp"><input type="date" name="appraisal_date" data-appr-date></span></label>
+            <label class="fld"><span class="lbl">Time of day <small>(optional)</small></span><span class="inp"><select name="appraisal_time"><option value="">No preference</option><option value="morning">Morning</option><option value="afternoon">Afternoon</option></select></span></label>`}
             <div class="fld full"><span class="lbl">Best way to reach you</span>
               <div class="chips chips-sm" role="radiogroup" aria-label="Preferred contact method">
                 <label class="chip"><input type="radio" name="contact_pref" value="phone" checked><span>Phone</span></label>
@@ -725,7 +727,7 @@ const SERVICE_PAGES = [
       ['home', 'Selling, letting, landlord services or renting: we can help']
     ],
     form: {
-      source: 'contact', label: 'Contact enquiry', heading: 'Send us an enquiry',
+      source: 'contact', label: 'Contact enquiry', heading: 'Send us an enquiry', noAppraisal: true,
       sub: 'Tell us how we can help and where to reach you.',
       intent: `<div class="fld full"><span class="lbl">I am interested in</span>
               <div class="chips chips-sm" role="radiogroup" aria-label="What can we help with">

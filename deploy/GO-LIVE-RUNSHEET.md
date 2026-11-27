@@ -60,6 +60,16 @@ az login
 - Without Veco credentials, property pages show the plain "request a viewing" form rather than the time picker. That is
   safe: those enquiries are emailed like any other.
 
+### Optional: put requests into Veco (contacts, leads, appraisal diary entries)
+
+Off by default and safe to skip for go-live: without it, every request is still emailed to the office. To switch it on you need, from Veco, an API client (client id and secret) for MPB's tenant, then:
+
+1. Add `VECO_CLIENT_ID` and `VECO_CLIENT_SECRET` as app settings, then run `node server/veco-check.js` (or ask me) to list the Veco office ids.
+2. Add `VECO_OFFICE_DARLINGTON`, `_NEWCASTLE`, `_NORTHALLERTON`, `_CARLISLE`, `_PENRITH`, `_KENDAL`, plus `VECO_APPRAISER_DEFAULT` (the staff user who should own appraisal diary entries).
+3. Test with ONE request in your own name first. Veco has no delete, so everything written stays. Check the contact, lead, opportunity and (for a valuation with a preferred day) the Pending diary entry. Confirm no email went to the test customer.
+4. What it does: every viewing, valuation, callback and enquiry becomes a Veco contact with address plus a lead; viewings and valuations add a sales or lettings opportunity; **only valuations get a Pending diary entry**, at the office for that area, on the day the visitor asked for. The office is told in its email whether Veco was updated, and it is never blocked by a Veco outage.
+5. To pause it: set `VECO_CRM=off`.
+
 Add the email settings (use a mailbox for `SMTP_USER`; keep the password out of chat and code).
 **Portal:** `mpb-website`, then Settings, then Environment variables, then add each name below, then Apply (the app restarts).
 CLI equivalent:

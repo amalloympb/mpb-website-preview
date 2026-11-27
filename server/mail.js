@@ -94,11 +94,12 @@ const LABELS = {
   message: 'Message', office: 'Office', town: 'Town', address: 'Address', postcode: 'Postcode', bedrooms: 'Bedrooms', property_type: 'Property type',
   timeline: 'Timeline', reason: 'Reason', buyer_position: 'Buyer position', occupants: 'Occupants', move_in_date: 'Move-in date',
   viewing_date: 'Preferred date', viewing_time: 'Preferred time', viewing_slot: 'Requested slot', property_address: 'Property',
+  appraisal_date: 'Preferred appraisal date', appraisal_time: 'Preferred appraisal time',
   property_price: 'Price', property_section: 'Listing type', property_status: 'Status', property_url: 'Link', property_crm: 'CRM', property_id: 'Property ID',
   has_360_tour: '360 tour', search_text: 'Search', score: 'Score', outstanding: 'Outstanding items', tool: 'Calculator', source: 'Form',
   listed_elsewhere: 'Listed elsewhere', managed_by: 'Currently managed by', portfolio: 'Portfolio size', marketing: 'Marketing consent'
 };
-const FIRST = ['name', 'email', 'phone', 'contact_pref', 'enquiry_type', 'intent', 'message', 'property_address', 'viewing_slot', 'viewing_date', 'viewing_time', 'address', 'postcode', 'town'];
+const FIRST = ['name', 'email', 'phone', 'contact_pref', 'enquiry_type', 'intent', 'message', 'property_address', 'viewing_slot', 'viewing_date', 'viewing_time', 'appraisal_date', 'appraisal_time', 'address', 'postcode', 'town'];
 const HIDE = new Set(['lead_type', 'submitted_at', 'office', 'page', 'attribution', 'consent_statement', 'consent', 'company_website', 'ref', 'received']);
 
 const label = k => LABELS[k] || (k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' '));

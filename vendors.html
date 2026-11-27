@@ -271,6 +271,8 @@
             <label class="fld full"><span class="lbl">Full name</span><span class="inp"><input type="text" name="name" autocomplete="name" required data-msg="Please enter your name."></span></label>
             <label class="fld"><span class="lbl">Email</span><span class="inp"><input type="email" name="email" autocomplete="email" inputmode="email" required data-v="email" data-msg="Please enter your email address."></span></label>
             <label class="fld"><span class="lbl">Phone</span><span class="inp"><input type="tel" name="phone" autocomplete="tel" inputmode="tel" required data-v="phone" data-msg="Please enter a phone number so we can arrange your visit."></span></label>
+            <label class="fld"><span class="lbl">Preferred day <small>(optional)</small></span><span class="inp"><input type="date" name="appraisal_date" data-appr-date></span></label>
+            <label class="fld"><span class="lbl">Time of day <small>(optional)</small></span><span class="inp"><select name="appraisal_time"><option value="">No preference</option><option value="morning">Morning</option><option value="afternoon">Afternoon</option></select></span></label>
             <div class="fld full"><span class="lbl">Best way to reach you</span>
               <div class="chips chips-sm" role="radiogroup" aria-label="Preferred contact method">
                 <label class="chip"><input type="radio" name="contact_pref" value="phone" checked><span>Phone</span></label>

@@ -55,7 +55,7 @@
       const showDone = preview => {
         const first = (d.name || '').split(/\s+/)[0];
         $('[data-done-title]', form).textContent = first ? `Thank you, ${first}` : 'Thank you';
-        $('[data-done-msg]', form).textContent = `We've got your details, and ${form.dataset.office ? `your local ${form.dataset.office} team` : 'a local expert'} will be in touch ${DONE_VIA[d.contact_pref] || ''} ${WHAT[d.intent] || WHAT_FALLBACK}.`.replace(/\s+/g, ' ');
+        $('[data-done-msg]', form).textContent = `We've got your details, and ${form.dataset.office ? `your local ${form.dataset.office} team` : 'a local expert'} will be in touch ${DONE_VIA[d.contact_pref] || ''} ${WHAT[d.intent] || WHAT_FALLBACK}.`.replace(/\s+/g, ' ') + apprNote(d);
         $('[data-preview]', form).hidden = !preview;
         form.classList.add('is-done');
         done.hidden = false;

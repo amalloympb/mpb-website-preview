@@ -42,7 +42,7 @@ const toForm = () => {
 const showDone = (preview, d) => {
   const first = (d.name || '').split(/\s+/)[0];
   $('[data-done-title]', form).textContent = first ? `Thank you, ${first}` : 'Thank you';
-  $('[data-done-msg]', form).textContent = `We've got your details, and a local expert will be in touch ${DONE_VIA[d.contact_pref] || ''} ${DONE_WHAT[intent]}.`.replace(/\s+/g, ' ').replace(' .', '.');
+  $('[data-done-msg]', form).textContent = `We've got your details, and a local expert will be in touch ${DONE_VIA[d.contact_pref] || ''} ${DONE_WHAT[intent]}.`.replace(/\s+/g, ' ').replace(' .', '.') + apprNote(d);
   $('[data-preview]', form).hidden = !preview;
   form.classList.add('is-done');
   doneEl.hidden = false;

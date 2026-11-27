@@ -19,6 +19,7 @@ const crypto = require('crypto');
 const { computeAvailability, londonParts } = require('./engine');
 const { adapterFor, isDemo } = require('./diary');
 const { sendLeadEmail, viewingRecord, officeId, isAddress, config: mailConfig } = require('./mail');
+const veco = require('./veco-crm');
 const seo = require('./seo');
 const { legacyRedirect } = require('./redirects');
 const { startFeedRefresh } = require('./refresh');
@@ -179,7 +180,8 @@ async function booking(req, res) {
       contact: { name, email, phone, message: str(b.message, 600), buyer_position: str(b.buyer_position, 60), occupants: str(b.occupants, 20), move_in_date: move },
       consent: true, consent_statement: str(b.consent_statement, 800), attribution: cleanAttribution(b.attribution)
     };
-    const channels = await deliver(record, viewingRecord(record, property));
+    const mailRec = viewingRecord(record, property);
+    const channels = await deliver(record, mailRec, { crm: veco.fromViewing(record, mailRec) });
     if (!channels.length) return { status: 502, body: { error: 'not_stored' } };
     readHolds().push({ id: ref, property_id: String(property.id), negotiator: chosen.id, start: startMs, end: startMs + 30 * 60000, lat: property.lat, lng: property.lng, created: Date.now() });
     try { saveHolds(); } catch (e) { console.error('holds write failed:', e.message); }
@@ -191,6 +193,17 @@ async function booking(req, res) {
 // ---- Leads: every enquiry, valuation and callback form posts here ----
 const LEAD_TYPES = new Set(['enquiry', 'callback', 'valuation', 'compliance_check', 'alert', 'report']);
 const KEY_RE = /^[A-Za-z0-9_]{1,40}$/;
+
+// Tomorrow to 90 days ahead, by the UK calendar.
+function appraisalDateOk(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof s === 'string' ? s : '');
+  if (!m) return false;
+  const t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  if (new Date(t).getUTCDate() !== +m[3]) return false;
+  const p = londonParts(Date.now());
+  const days = Math.round((t - Date.UTC(p.year, p.month - 1, p.day)) / 86400000);
+  return days >= 1 && days <= 90;
+}
 
 // Keeps strings, numbers, booleans and small arrays/objects of those; everything is size-capped.
 function cleanValue(v, depth = 0) {
@@ -207,8 +220,25 @@ function cleanValue(v, depth = 0) {
   return undefined;
 }
 
-// Everything is written to the private log first; the webhook and email are sent on top. Returns the channels that worked.
-async function deliver(record, mailRec, { email = true } = {}) {
+// Puts the request into Veco (contact, lead, opportunity, and for appraisals a pending diary entry) when it is configured.
+// Never throws: Veco being down must not lose or fail a visitor's request. The staff email says what happened.
+async function syncVeco(job, mailRec, channels) {
+  if (!job || !veco.configured()) return;
+  let r;
+  if (limited('veco:all', Number(process.env.VECO_SYNC_PER_HOUR) || 60, 3600000)) r = { skipped: 'too many requests this hour' };
+  else {
+    try { r = await veco.sync(job); } catch (e) { r = { ok: false, error: 'unexpected error' }; console.error('veco sync crashed:', e && e.message); }
+  }
+  if (r.ok) channels.push('veco');
+  else if (!r.skipped) console.error(`veco sync failed for ${job.ref}: ${r.error}${r.detail ? ` [${r.detail}]` : ''}`);
+  if (mailRec) mailRec.note = [mailRec.note, veco.summary(r)].filter(Boolean).join('\n\n');
+  try {
+    fs.appendFileSync(path.join(DATA_DIR, 'veco-sync.jsonl'), JSON.stringify({ at: new Date().toISOString(), ...r }) + '\n');
+  } catch (e) { console.error('veco sync log write failed:', e.message); }
+}
+
+// Everything is written to the private log first; the CRM, webhook and email are sent on top. Returns the channels that worked.
+async function deliver(record, mailRec, { email = true, crm = null } = {}) {
   const channels = [];
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -216,6 +246,7 @@ async function deliver(record, mailRec, { email = true } = {}) {
     channels.push('file');
   } catch (e) { console.error('lead file write failed:', e.message); }
   if (isDemo()) return channels;
+  await syncVeco(crm, mailRec, channels);
   if (process.env.LEAD_WEBHOOK_URL) {
     try {
       const r = await fetch(process.env.LEAD_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(record), signal: AbortSignal.timeout(8000) });
@@ -252,6 +283,13 @@ async function lead(req, res) {
   if (!email && !phone) return json(res, 422, { error: 'invalid', field: 'email' });
   if (fields.consent !== true) return json(res, 422, { error: 'invalid', field: 'consent' });
 
+  // A preferred appraisal day is optional. One that is malformed or out of range is dropped rather than refused, so a
+  // visitor is never turned away over it: the team simply arranges the appraisal by phone.
+  if (type !== 'valuation') { delete fields.appraisal_date; delete fields.appraisal_time; }
+  else if ('appraisal_date' in fields || 'appraisal_time' in fields) {
+    if (appraisalDateOk(fields.appraisal_date)) fields.appraisal_time = ['morning', 'afternoon'].includes(fields.appraisal_time) ? fields.appraisal_time : 'any';
+    else { delete fields.appraisal_date; delete fields.appraisal_time; }
+  }
   const demo = isDemo();
   const ref = 'MPB-' + crypto.randomBytes(4).toString('hex').toUpperCase();
   const office = officeId(fields.office);
@@ -262,7 +300,7 @@ async function lead(req, res) {
   // A flood of submissions must not flood the mailbox: past the hourly cap leads are still logged, just not emailed.
   const emailOk = !limited('ld:all', Number(process.env.RATE_LEADS_GLOBAL) || 200, 3600000);
   if (!emailOk) console.error('lead email cap reached: logging only');
-  const channels = await deliver(record, record, { email: emailOk });
+  const channels = await deliver(record, record, { email: emailOk, crm: veco.fromLead(record) });
   if (!channels.length) return json(res, 502, { error: 'not_stored' });
   json(res, 200, { ok: true, ref, demo, channels });
 }

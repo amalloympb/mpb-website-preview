@@ -168,6 +168,7 @@ const validate = scope => {
     if (!v) { if (el.required) fail(el, el.dataset.msg); return; }
     if (el.dataset.v === 'email' && !isEmail(v)) fail(el, 'Please enter a valid email address.');
     else if (/^phone/.test(el.dataset.v || '') && !isUkPhone(v)) fail(el, 'Please enter a valid UK phone number.');
+    else if (el.type === 'date' && ((el.min && v < el.min) || (el.max && v > el.max) || !/^\d{4}-\d{2}-\d{2}$/.test(v))) fail(el, 'Please choose a day from tomorrow, within the next 90 days.');
   });
   return first;
 };
@@ -186,7 +187,27 @@ const collect = form => {
     const v = el.value.trim();
     if (v) d[el.name] = v;
   });
+  // A time of day means nothing without a day
+  if (!d.appraisal_date) delete d.appraisal_time;
   return d;
+};
+
+// Preferred appraisal day: from tomorrow to 90 days ahead on the UK calendar (the server applies the same window)
+{
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const today = Date.UTC(+p.year, +p.month - 1, +p.day);
+  $$('input[data-appr-date]').forEach(el => {
+    el.min = new Date(today + 864e5).toISOString().slice(0, 10);
+    el.max = new Date(today + 90 * 864e5).toISOString().slice(0, 10);
+  });
+}
+
+// "We've noted your preferred day (Tue 4 December, morning)..." for the thank-you message, or '' when none was given
+const apprNote = d => {
+  if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d.appraisal_date || '')) return '';
+  const day = new Date(d.appraisal_date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const part = { morning: ', morning', afternoon: ', afternoon' }[d.appraisal_time] || '';
+  return ` We've noted your preferred day (${day}${part}) and will confirm the exact time with you.`;
 };
 
 // Does a postcode or town fall inside our patch? Positive hints only: we never tell anyone we don't cover them.
