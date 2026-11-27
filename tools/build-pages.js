@@ -49,6 +49,44 @@ PAGES.forEach(p => {
 });
 const fileOf = p => `estate-agents-${p.slug}.html`;
 
+// One photo per office for the "Find your local team" cards. These are stand-ins until the MPB photography arrives:
+// change the photo id (an images.unsplash.com photo) and the alt text, then rebuild.
+const AREA_PHOTOS = {
+  darlington: { id: 'photo-1699465924373-131dc878dab7', alt: 'Durham Cathedral rising above the city in autumn light' },
+  newcastle: { id: 'photo-1660042866417-1963a3cf5ab6', alt: 'The Tyne Bridge over the River Tyne' },
+  northallerton: { id: 'photo-1568190538421-53523065d4b8', alt: 'A country lane winding through green hills' },
+  carlisle: { id: 'photo-1644984875402-d07c3906d48f', alt: 'Red sandstone cathedral against a blue sky' },
+  penrith: { id: 'photo-1708420357366-52121a06d5bf', alt: 'A mountain tarn among green fells' },
+  kendal: { id: 'photo-1786472307121-7e761c923720', alt: 'Green mountains reflected in a calm lake' }
+};
+const areaPhoto = (id, w) => `https://images.unsplash.com/${id}?w=${w}&auto=format&fit=crop&q=62`;
+
+// The local team card used on the Areas and Contact pages: a photo of the area, the two ways to get in touch
+// (tap to call, or ask for a callback), then the towns the office looks after.
+const officeCard = o => {
+  const own = bySlug[o.id];
+  const towns = [own, ...PAGES.filter(p => p.office === o.id && p !== own)].filter(Boolean);
+  const ph = AREA_PHOTOS[o.id];
+  if (!ph) throw new Error(`No area photo for the ${o.id} office`);
+  return `<article class="tn-card tn-team">
+          <div class="tn-photo"><img src="${areaPhoto(ph.id, 640)}" srcset="${[400, 640, 900].map(w => `${areaPhoto(ph.id, w)} ${w}w`).join(', ')}" sizes="(max-width:720px) 100vw, (max-width:1100px) 50vw, 380px" width="640" height="400" alt="${esc(ph.alt)}" loading="lazy" decoding="async"></div>
+          <div class="tn-top">
+            <p class="kicker">${esc(o.name)} office</p>
+            <h3>${esc(o.area.replace(/ & /g, ' and '))}</h3>
+          </div>
+          <div class="tn-act">
+            <a class="btn btn-navy" href="tel:${tel(o.phone)}" data-office="${o.id}">Call ${o.phone}</a>
+            <button type="button" class="btn btn-line" data-call="${o.id}" data-callback="true">Request a callback</button>
+          </div>
+          <div class="tn-areas">
+            <p class="tn-lbl" id="tn-areas-${o.id}">Areas covered</p>
+            <ul aria-labelledby="tn-areas-${o.id}">
+              ${towns.map(t => `<li><a href="${fileOf(t)}"><svg class="ic"><use href="#i-pin"/></svg>${esc(t.name)}</a></li>`).join('\n              ')}
+            </ul>
+          </div>
+        </article>`;
+};
+
 // ---- Shared chunks lifted from the existing pages ----
 const sell = read('sell.html'), props = read('properties.html');
 const pick = (src, rx, what) => { const m = src.match(rx); if (!m) throw new Error(`Could not find ${what}`); return m[0]; };
@@ -356,18 +394,7 @@ const areasPage = () => {
   const file = 'areas.html';
   const title = 'Areas We Cover | Estate & Letting Agents | My Property Box';
   const desc = 'Estate and letting agents across the North East, North Yorkshire and Cumbria. Find your local My Property Box office and the towns it covers.';
-  const cards = OFFICES.map(o => {
-    const own = bySlug[o.id];
-    const towns = [own, ...PAGES.filter(p => p.office === o.id && p !== own)].filter(Boolean);
-    return `<article class="tn-card">
-          <p class="kicker">${esc(o.name)} office</p>
-          <h3>${esc(o.area.replace(/ & /g, ' and '))}</h3>
-          <a class="tn-phone" href="tel:${tel(o.phone)}" data-office="${o.id}">${o.phone}</a>
-          <ul class="tn-links">
-            ${towns.map(t => `<li><a href="${fileOf(t)}">Estate agents in ${esc(t.name)} <svg class="ic"><use href="#i-arrow"/></svg></a></li>`).join('\n            ')}
-          </ul>
-        </article>`;
-  });
+  const cards = OFFICES.map(officeCard);
   const html = head({ title, desc, file }) + `
 <main id="main">
 
@@ -391,7 +418,7 @@ const areasPage = () => {
       <header class="sec-head">
         <p class="kicker">Our offices</p>
         <h2 id="offices-title">Find your <em>local team.</em></h2>
-        <p class="sub">Choose your nearest town for homes for sale and to let, a free valuation, and your local office number.</p>
+        <p class="sub">Pick your area, then call your local team or ask them to call you back.</p>
       </header>
       <div class="tn-hubs">
         ${cards.join('\n        ')}
@@ -507,17 +534,7 @@ ${ctaBand(c.cta.h2, c.cta.p, c.cta.primary, c.cta.second)}
 const CALL_US = '<button type="button" data-call>Call your local office</button>';
 const hiddenIntent = v => `<input type="hidden" name="intent" value="${v}">`;
 
-const officeCards = () => OFFICES.map(o => {
-  const own = bySlug[o.id];
-  return `<article class="tn-card">
-          <p class="kicker">${esc(o.name)} office</p>
-          <h3>${esc(o.area.replace(/ & /g, ' and '))}</h3>
-          <a class="tn-phone" href="tel:${tel(o.phone)}" data-office="${o.id}">${o.phone}</a>${own ? `
-          <ul class="tn-links">
-            <li><a href="${fileOf(own)}">Estate agents in ${esc(own.name)} <svg class="ic"><use href="#i-arrow"/></svg></a></li>
-          </ul>` : ''}
-        </article>`;
-}).join('\n        ');
+const officeCards = () => OFFICES.map(officeCard).join('\n        ');
 
 const REGISTERED = 'My Property Box Ltd is registered in England & Wales. Registered office: Alton House, 27-31 Grange Road, Darlington, County Durham, DL1 5NA. Company number 08140860.';
 
@@ -721,7 +738,7 @@ const SERVICE_PAGES = [
       <header class="sec-head">
         <p class="kicker">Our offices</p>
         <h2 id="offices-title">Call your <em>local team.</em></h2>
-        <p class="sub">Choose the office nearest to you, or the one that covers your area.</p>
+        <p class="sub">Call the office nearest you, or ask them to call you back.</p>
       </header>
       <div class="tn-hubs">
         ${officeCards()}

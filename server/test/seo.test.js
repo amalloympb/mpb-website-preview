@@ -96,6 +96,19 @@ test('the vendor guide is a listed, indexable page with its five steps, FAQ and 
   assert.match(html, /"@type":\s*"FAQPage"/);
 });
 
+test('local team cards (areas and contact pages) each have an area photo, a call link, a callback button and their town links', () => {
+  for (const f of ['areas.html', 'contact.html']) {
+    const cards = fs.readFileSync(path.join(ROOT, f), 'utf8').split('<article class="tn-card tn-team">').slice(1).map(c => c.split('</article>')[0]);
+    assert.equal(cards.length, 6, `${f} has one card per office`);
+    for (const c of cards) {
+      assert.match(c, /<img [^>]*width="640" height="400" alt="[^"]{8,}"/, `${f} card has a photo with alt text and dimensions`);
+      assert.match(c, /<a class="btn btn-navy" href="tel:\+44\d+"/, `${f} card has a tap-to-call link`);
+      assert.match(c, /<button[^>]*data-call="[a-z]+" data-callback="true"/, `${f} card has a callback button`);
+      assert.match(c, /<li><a href="estate-agents-[a-z-]+\.html">/, `${f} card lists the towns it covers`);
+    }
+  }
+});
+
 test('robots.txt blocks everything until indexing is switched on', () => {
   assert.equal(seo.robotsTxt({ allow: false }), 'User-agent: *\nDisallow: /\n');
   const on = seo.robotsTxt({ allow: true });

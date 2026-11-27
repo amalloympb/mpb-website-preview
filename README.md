@@ -9,7 +9,7 @@ Static site. No build step.
 | `vendors.html` | Vendor guide: a five-step "offer accepted, what happens next" journey (conveyancing, mortgage lender, surveys, exchange, completion), tips, a moving-out checklist, FAQ and a valuation form. General guidance, so it needs the team's sign-off |
 | `landlords.html` | Landlord route: service comparison (Let only / Rent collect / Fully managed), "switching agents is easy", compliance check |
 | `hmo.html`, `student.html` | HMO landlord guidance and lead form; live student listings and a rental-appraisal form |
-| `estate-agents-<town>.html`, `areas.html` | 16 town pages (local listings, nearest office, lead form, FAQ) and the "Areas we cover" index |
+| `estate-agents-<town>.html`, `areas.html` | 16 town pages (local listings, nearest office, lead form, FAQ) and the "Areas we cover" index, whose "Find your local team" cards show an area photo, tap-to-call, a callback button and the towns each office covers (photos are stand-ins, set in `AREA_PHOTOS` in `tools/build-pages.js`) |
 | `contact.html`, `about.html`, `tenants.html` | Replace the old-site contact, about and tenants pages: enquiry form and office numbers, company overview, renting guide |
 | `privacy.html`, `cookies.html`, `terms.html`, `complaints.html` | Legal pages copied from the old site: privacy summary plus the full PDF (`assets/legal/privacy-policy.pdf`), cookies, website terms, in-house complaints procedure |
 | `careers.html`, `payments.html` | Careers (no vacancies listed) and online payments (card payment opens on the old site, bank transfer details) |
