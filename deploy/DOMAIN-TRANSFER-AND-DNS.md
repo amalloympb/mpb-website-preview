@@ -24,6 +24,9 @@ So the order is always: records first, check them, then switch nameservers.
 
 ## Part 1. Email to send to Ina4 (copy, paste, send today)
 
+A ready-to-send Word version of this email, with a checklist and the record list, is in
+[`Ina4-domain-release-request.docx`](Ina4-domain-release-request.docx). Fill in the yellow blanks (name, job title, phone).
+
 **To:** Ina4 support (the address you normally use)
 **Subject:** Domain release request for mypropertybox.co.uk (IPS tag to 123-REG), please action today
 
@@ -54,7 +57,7 @@ Then reply to say they are in, and wait for my go-ahead before making any furthe
 Thank you. This is time-sensitive, so a reply today would be much appreciated.
 
 Kind regards,
-Adam Malloy
+Adam
 My Property Box
 adam@mypropertybox.co.uk
 
