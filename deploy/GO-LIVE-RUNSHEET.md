@@ -1,5 +1,9 @@
 # Go-live run sheet: mypropertybox.co.uk on Azure App Service
 
+> **Moving the domain to 123-reg?** Read [`DOMAIN-TRANSFER-AND-DNS.md`](DOMAIN-TRANSFER-AND-DNS.md) first. It has the email to
+> send to Ina4, the full list of 123-reg DNS records (email included) and the safe order of play. Check any DNS with
+> `deploy/check-dns.ps1`. Sections 3 and 4 below describe the same changes for the case where DNS stays at Ina4.
+
 Written for the 40-minute window. The CLI route (`az login`) is blocked by a Conditional Access policy (error 53003), so the
 site was deployed through the **Azure portal using `deploy/azuredeploy.json`** instead. Steps 1 to 2 are therefore done
 (see "Current state"); steps 3 to 7 remain. The CLI commands below are kept for reference, with the portal equivalent
@@ -29,7 +33,7 @@ To redeploy after changing the code: push to `main`, then in the portal open the
 | Need | Why | If missing |
 |---|---|---|
 | Azure portal access with rights to create resources (done) | `az login` is refused by Conditional Access (53003), so the CLI is unusable from the build PC | Portal works. To enable the CLI, a tenant admin must exempt the Azure CLI app or make the PC compliant |
-| Access to the DNS (Ina4 holds it) | Cut-over is a DNS change | Do steps 1 to 4 now and cut over when access arrives |
+| Access to the DNS (Ina4 holds it today; moving to 123-reg) | Cut-over is a DNS change. A registration transfer does not move DNS, and the nameservers must not change until the full zone, email included, exists at 123-reg | Follow `DOMAIN-TRANSFER-AND-DNS.md`. Or ask Ina4 to make the two cut-over changes for you |
 | The old site reachable at `old.mypropertybox.co.uk` | After cut-over the new site's feed reads listings from the old site, and `payment.php` lives there | Ask the old host to add `old.mypropertybox.co.uk` as an alias of the current site, and set it `noindex`. Listings then stop refreshing but the last copy stays |
 | Microsoft 365 mailbox that can send (SMTP) | Without it enquiries are only saved to a private log, not emailed | Enable "Authenticated SMTP" on the mailbox (often off by default) |
 | Handepay hosted payment page URL | "Pay by card" otherwise points at the old site's `payment.php` | Leave `PAYMENT_URL` unset and keep the old site up at `old.` |
@@ -104,7 +108,7 @@ az webapp show -n mpb-website -g rg-mpb-preview --query customDomainVerification
 az webapp config hostname get-external-ip -n mpb-website -g rg-mpb-preview
 ```
 
-Add only these **new TXT records** at Ina4 (they change nothing for visitors), then bind the names to the app:
+Add only these **new TXT records** at the current DNS host (Ina4, or 123-reg once the zone has moved; they change nothing for visitors), then bind the names to the app. The portal shows two inbound IPs (`20.90.133.0` and `20.90.133.10`); both serve the site, use the first for the apex A record:
 
 | Type | Name | Value |
 |---|---|---|
@@ -195,8 +199,10 @@ and legal pages are copies of the old documents and need a legal read.
 
 ## Rollback
 
-Put the `www` CNAME and apex A record back to the values you wrote down in step 3. The old site is untouched throughout, so
-this fully restores it. Leave the Azure app running; remove everything later with `az group delete --name rg-mpb-preview`.
+Put the `www` and apex records back to A `91.103.191.151` (the old site), or to the values you wrote down in step 3. The old
+site is untouched throughout, so this fully restores it. If the nameservers had already moved to 123-reg, change them back to
+`ns.mainnameserver.com` and `ns2.mainnameserver.com` only while Ina4 still hosts the old zone. Check with
+`deploy/check-dns.ps1`. Leave the Azure app running; remove everything later with `az group delete --name rg-mpb-preview`.
 
 ## Running costs and housekeeping
 
