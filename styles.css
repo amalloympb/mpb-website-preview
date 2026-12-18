@@ -684,11 +684,13 @@ html[data-theme=dark] .ck input:checked+.box{color:var(--navy-d)}
 .footer .legal-links .cc-foot:hover{color:var(--mint)}
 .cc-open{display:inline-flex;margin-top:8px}
 @media(max-width:860px){
-  .cc-in{grid-template-columns:1fr;gap:16px;padding-top:22px;padding-bottom:22px;max-height:92vh;overflow-y:auto}
+  .cc-in{grid-template-columns:1fr;gap:12px;padding-top:16px;padding-bottom:16px;max-height:92vh;overflow-y:auto}
+  .cc h2{font-size:1.2rem;margin-bottom:4px}
+  .cc p{font-size:.82rem;line-height:1.45}
   .cc-panel{grid-template-columns:1fr}
-  .cc-acts{justify-content:stretch}
-  .cc-btn{flex:1 1 40%;padding:0 12px;letter-spacing:.12em;white-space:nowrap}
-  .cc-link{flex:1 1 100%;text-align:center}
+  .cc-acts{justify-content:stretch;gap:8px 12px}
+  .cc-btn{flex:1 1 40%;min-height:44px;padding:0 12px;letter-spacing:.12em;white-space:nowrap}
+  .cc-link{flex:1 1 100%;min-height:36px;text-align:center}
   .footer .legal-links .cc-foot{padding:12px 6px}
 }
 
