@@ -52,7 +52,7 @@ button.btn-line,button.btn-ghost{background:transparent}
   .lp-areas a{padding:14px 18px}
 }
 
-/* Document pages: legal, careers and payments */
+/* Document pages: legal and careers */
 .doc-hero .hero-inner{padding-top:140px;padding-bottom:clamp(44px,6vw,72px)}
 .doc-hero h1{font-size:clamp(2.4rem,4.6vw,4.2rem);max-width:14em}
 .doc-hero .lead{margin:20px 0 0}

@@ -106,9 +106,6 @@ function audit(root = ROOT) {
     if (/https?:\/\/(www\.)?mypropertybox\.co\.uk\/(images|results-gallery\.php|property-details\.php)/i.test(html)) {
       P('links to or loads assets from the old site (they disappear when this site replaces it)');
     }
-    if (/https?:\/\/(www\.)?mypropertybox\.co\.uk\/payment\.php/i.test(html)) {
-      W('card payment form still points at www.mypropertybox.co.uk/payment.php; set PAYMENT_URL to wherever the form lives before cut-over');
-    }
 
     for (const m of html.matchAll(/\b(?:href|src)\s*=\s*"([^"]+)"/gi)) {
       const ref = decode(m[1]);

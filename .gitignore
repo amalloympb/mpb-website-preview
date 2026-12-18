@@ -8,3 +8,9 @@ node_modules/
 archive/
 feed/cache.json
 _site/
+
+# Internal go-live paperwork (subscription IDs, DNS and transfer notes): kept on the build PC, not in the public repo
+deploy/*.md
+deploy/*.docx
+deploy/check-dns.ps1
+~$*

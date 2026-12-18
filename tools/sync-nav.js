@@ -57,6 +57,8 @@ const ctaFor = (file, html) => html.includes('id="get-started"') ? '#get-started
 
 const NAV_RE = /<nav id="menu" class="menu" aria-label="Main">[\s\S]*?<\/nav>/;
 const FOOT_SELL = '<a href="sell.html">Sell</a>\n      <a href="let.html">Let</a>';
+// The online payments page was removed, so its footer link goes from every page.
+const FOOT_PAYMENTS = /\n[ \t]*<a href="payments\.html">Online payments<\/a>/g;
 const FOOT_VENDORS = '<a href="sell.html">Sell</a>\n      <a href="vendors.html">Vendor guide</a>\n      <a href="let.html">Let</a>';
 
 function sync() {
@@ -69,6 +71,7 @@ function sync() {
     if (!NAV_RE.test(html)) throw new Error(`${file}: no <nav id="menu"> found`);
     html = html.replace(NAV_RE, () => menuHtml(ctaFor(file, html)));
     if (!html.includes('href="vendors.html">Vendor guide</a>\n      <a href="let.html">')) html = html.replace(FOOT_SELL, () => FOOT_VENDORS);
+    html = html.replace(FOOT_PAYMENTS, '');
     html = html.replace(/\n/g, eol);
     if (html !== before) { fs.writeFileSync(p, html); changed.push(file); }
   }

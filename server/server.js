@@ -23,6 +23,7 @@ const veco = require('./veco-crm');
 const seo = require('./seo');
 const { legacyRedirect } = require('./redirects');
 const { startFeedRefresh } = require('./refresh');
+const { startRetention } = require('./retention');
 const { configScript, goLiveWarnings } = require('./siteconfig');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -80,7 +81,25 @@ async function availabilityFor(property, fresh) {
 }
 
 // ---- Helpers ----
-const SEC_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' };
+// The enforced policy only closes off what the site never uses. The full policy below is report-only (see the browser console)
+// until it has been checked against the live pages; the hash is the one inline script in every page (theme bootstrap).
+const CSP_ENFORCED = "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'sha256-NncYGmN0m79unV1TXsoFz8fzE/aReNG5+egMEcQ/HjM=' https://www.googletagmanager.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https://images.unsplash.com https://media2.jupix.co.uk https://media.rightmove.co.uk https://v4.salesandlettings.online https://vecoallproduksstg.blob.core.windows.net https://content.metropix.com https://www.epcgraph.co.uk https://tile.openstreetmap.org https://*.google-analytics.com",
+  "connect-src 'self' https://api.postcodes.io https://landregistry.data.gov.uk https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://*.google-analytics.com https://*.analytics.google.com",
+  "frame-src https://tour.giraffe360.com https://my.matterport.com https://kuula.co https://view.ricoh360.com",
+  CSP_ENFORCED
+].join('; ');
+const SEC_HEADERS = {
+  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()', 'Content-Security-Policy': CSP_ENFORCED
+};
+
+const isHttps = req => !!req.socket.encrypted || (!!process.env.TRUST_PROXY && /^https\b/i.test(String(req.headers['x-forwarded-proto'] || '')));
 
 const send = (res, status, body, headers = {}) => {
   res.writeHead(status, { ...SEC_HEADERS, ...headers });
@@ -89,17 +108,30 @@ const send = (res, status, body, headers = {}) => {
 const json = (res, status, obj, extra = {}) => send(res, status, JSON.stringify(obj), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
 
 const hits = new Map();
+// Refused requests are not counted, so a client that keeps hammering is let back in once its window passes.
 const limited = (key, max, windowMs) => {
   const now = Date.now();
   const list = (hits.get(key) || []).filter(t => now - t < windowMs);
-  list.push(now);
+  const over = list.length >= max;
+  if (!over) list.push(now);
   hits.set(key, list);
-  return list.length > max;
+  return over;
 };
 setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.some(t => now - t < 3600000)) hits.delete(k); }, 600000).unref();
 
+// Behind a proxy the visitor is the LAST X-Forwarded-For entry: the proxy appends it, whereas anything earlier is
+// whatever the visitor chose to send. Azure adds a ":port" to it.
+const stripPort = s => {
+  const v6 = /^\[([^\]]+)\](?::\d+)?$/.exec(s);
+  if (v6) return v6[1];
+  return /^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(s) ? s.replace(/:\d+$/, '') : s;
+};
 const clientIp = req => {
-  if (process.env.TRUST_PROXY) { const f = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim(); if (f) return f; }
+  if (process.env.TRUST_PROXY) {
+    const parts = String(req.headers['x-forwarded-for'] || '').split(',');
+    const f = stripPort(parts[parts.length - 1].trim()).slice(0, 64);
+    if (f) return f;
+  }
   return req.socket.remoteAddress || 'unknown';
 };
 
@@ -117,11 +149,12 @@ const locked = fn => { const p = chain.then(fn); chain = p.catch(() => {}); retu
 
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
+const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function cleanAttribution(a) {
   const out = {};
   if (a && typeof a === 'object' && !Array.isArray(a)) {
-    for (const [k, v] of Object.entries(a).slice(0, 12)) if (typeof v === 'string' && k.length <= 30) out[k] = v.slice(0, 200);
+    for (const [k, v] of Object.entries(a).slice(0, 12)) if (typeof v === 'string' && k.length <= 30 && !RESERVED_KEYS.has(k)) out[k] = v.slice(0, 200);
   }
   return out;
 }
@@ -181,7 +214,10 @@ async function booking(req, res) {
       consent: true, consent_statement: str(b.consent_statement, 800), attribution: cleanAttribution(b.attribution)
     };
     const mailRec = viewingRecord(record, property);
-    const channels = await deliver(record, mailRec, { crm: veco.fromViewing(record, mailRec) });
+    // As with leads: past the hourly cap bookings are still logged and sent to the CRM, just not emailed.
+    const emailOk = !limited('bk:all', Number(process.env.RATE_BOOKINGS_GLOBAL) || 60, 3600000);
+    if (!emailOk) console.error('booking email cap reached: logging only');
+    const channels = await deliver(record, mailRec, { email: emailOk, crm: veco.fromViewing(record, mailRec) });
     if (!channels.length) return { status: 502, body: { error: 'not_stored' } };
     readHolds().push({ id: ref, property_id: String(property.id), negotiator: chosen.id, start: startMs, end: startMs + 30 * 60000, lat: property.lat, lng: property.lng, created: Date.now() });
     try { saveHolds(); } catch (e) { console.error('holds write failed:', e.message); }
@@ -193,6 +229,7 @@ async function booking(req, res) {
 // ---- Leads: every enquiry, valuation and callback form posts here ----
 const LEAD_TYPES = new Set(['enquiry', 'callback', 'valuation', 'compliance_check', 'alert', 'report']);
 const KEY_RE = /^[A-Za-z0-9_]{1,40}$/;
+const validKey = k => KEY_RE.test(k) && !RESERVED_KEYS.has(k);
 
 // Tomorrow to 90 days ahead, by the UK calendar.
 function appraisalDateOk(s) {
@@ -214,7 +251,7 @@ function cleanValue(v, depth = 0) {
   if (Array.isArray(v)) return v.slice(0, 30).map(x => cleanValue(x, depth + 1)).filter(x => x !== undefined);
   if (v && typeof v === 'object') {
     const o = {};
-    for (const [k, x] of Object.entries(v).slice(0, 40)) { const c = KEY_RE.test(k) ? cleanValue(x, depth + 1) : undefined; if (c !== undefined) o[k] = c; }
+    for (const [k, x] of Object.entries(v).slice(0, 40)) { const c = validKey(k) ? cleanValue(x, depth + 1) : undefined; if (c !== undefined) o[k] = c; }
     return o;
   }
   return undefined;
@@ -273,7 +310,7 @@ async function lead(req, res) {
   if (!LEAD_TYPES.has(type)) return json(res, 422, { error: 'invalid', field: 'lead_type' });
   const fields = {};
   for (const [k, v] of Object.entries(b).slice(0, 80)) {
-    if (!KEY_RE.test(k) || ['lead_type', 'attribution', 'page', 'submitted_at', 'consent_statement'].includes(k)) continue;
+    if (!validKey(k) || ['lead_type', 'attribution', 'page', 'submitted_at', 'consent_statement'].includes(k)) continue;
     const c = cleanValue(v);
     if (c !== undefined && c !== '') fields[k] = c;
   }
@@ -360,7 +397,7 @@ async function serveStatic(req, res, pathname) {
   const miss = () => notFound(req, res, path.extname(rel).toLowerCase());
   if (rel.endsWith('/')) rel += 'index.html';
   const parts = rel.split('/').filter(Boolean);
-  if (parts.some(s => s.startsWith('.') || s === '..') || PRIVATE_DIRS.has(parts[0])) return miss();
+  if (parts.some(s => s.startsWith('.') || s === '..') || PRIVATE_DIRS.has(parts[0].toLowerCase())) return miss();
   let file = path.resolve(ROOT, ...parts);
   if (file !== ROOT && !file.startsWith(ROOT + path.sep)) return miss();
   let st = await fs.promises.stat(file).catch(() => null);
@@ -421,6 +458,8 @@ function createServer() {
     try {
       const url = new URL(req.url, 'http://localhost');
       if (!seo.indexingAllowed()) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+      if (!url.pathname.startsWith('/api/')) res.setHeader('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
       const get = req.method === 'GET' || req.method === 'HEAD';
       if (get && seo.indexingAllowed() && !url.pathname.startsWith('/api/')) {
         const host = (process.env.TRUST_PROXY && req.headers['x-forwarded-host']) || req.headers.host;
@@ -464,6 +503,7 @@ if (require.main === module) {
     if (isDemo()) console.warn('WARNING: DIARY_MODE=demo. Leads are only written to the private log (never emailed) and viewing slots are sample data. Remove DIARY_MODE before going live.');
     else if (!mailConfig() && !process.env.LEAD_WEBHOOK_URL) console.warn('WARNING: no lead delivery is configured (SMTP_HOST, MAIL_FROM and LEAD_EMAIL_TO, or LEAD_WEBHOOK_URL). Leads are only written to the private log.');
     goLiveWarnings().forEach(w => console.warn('WARNING: ' + w));
+    startRetention(DATA_DIR);
     const feed = startFeedRefresh({ minutes: process.env.FEED_REFRESH_MINUTES });
     if (feed) console.log(`Property feed refreshes every ${feed.every / 60000} minutes`);
   });

@@ -12,7 +12,7 @@ Static site. No build step.
 | `estate-agents-<town>.html`, `areas.html` | 16 town pages (local listings, nearest office, lead form, FAQ) and the "Areas we cover" index, whose "Find your local team" cards show an area photo, tap-to-call, a callback button and the towns each office covers (photos are stand-ins, set in `AREA_PHOTOS` in `tools/build-pages.js`) |
 | `contact.html`, `about.html`, `tenants.html` | Replace the old-site contact, about and tenants pages: enquiry form and office numbers, company overview, renting guide |
 | `privacy.html`, `cookies.html`, `terms.html`, `complaints.html` | Legal pages copied from the old site: privacy summary plus the full PDF (`assets/legal/privacy-policy.pdf`), cookies, website terms, in-house complaints procedure |
-| `careers.html`, `payments.html` | Careers (no vacancies listed) and online payments (card payment opens on the old site, bank transfer details) |
+| `careers.html` | Careers (no vacancies listed) |
 | `meet-the-team.html` | **Private (unlisted) page.** Team cards, filled from `content/team.json`. See "Meet the team and Ben's message" below |
 | `properties.html` | Property search (grid, map, filters, saved homes, alerts) |
 | `property.html?id=<id>` | Property page: gallery, 360 tour, map, cost guide, viewing booking, lead capture |
@@ -36,7 +36,7 @@ The current page is marked up in `common.js` (`aria-current`), and a test fails 
 ### Generated pages
 
 The town pages, `areas.html`, `vendors.html`, `hmo.html`, `student.html`, `contact.html`, `about.html`, `tenants.html` and the six
-document pages (`privacy`, `cookies`, `terms`, `complaints`, `careers`, `payments`) are **generated**.
+document pages (`privacy`, `cookies`, `terms`, `complaints`, `careers`) are **generated**.
 Edit `tools/build-pages.js` (town list, copy, FAQs, office assignments), then run:
 
 ```
@@ -236,14 +236,15 @@ az login
   (`-DiaryMode live` omits it) and `DATA_DIR` / `GEOCACHE_FILE` under `/home/mpb-data`, which survives redeploys. With
   `-Index` it also sets `ALLOW_INDEXING=1` and `SITE_URL` (`-SiteUrl`, default `https://www.mypropertybox.co.uk`);
   without it those two are removed, so re-running without `-Index` puts the site back into hidden-preview mode. The
-  optional `-GtmId GTM-53J2272`, `-PaymentUrl` and `-FeedSourceUrl` set `GTM_ID`, `PAYMENT_URL` and `FEED_SOURCE_URL`
+  optional `-GtmId GTM-53J2272` and `-FeedSourceUrl` set `GTM_ID` and `FEED_SOURCE_URL`
   (see "Go-live settings") and are likewise removed when a re-run leaves them out. HTTPS
   only, TLS 1.2, FTPS off.
 - Add CRM secrets afterwards as app settings, never in code:
   `az webapp config appsettings set -n <app> -g rg-mpb-preview --settings VECO_CLIENT_ID=... VECO_CLIENT_SECRET=... VECO_RESOURCE_IDS=...`
 - Remove everything when finished: `az group delete --name rg-mpb-preview`.
 - **Go-live run sheet:** `deploy/GO-LIVE-RUNSHEET.md` is the ordered checklist for the cut-over (deploy, test, DNS records,
-  certificate, go-live settings, SEO, rollback).
+  certificate, go-live settings, SEO, rollback). The run sheet and the domain and DNS notes hold account details, so
+  they are git-ignored and kept on the build PC rather than in this public repository.
 - Checked without an Azure subscription: the zip builds with Linux-style paths, the extracted package starts with the
   production settings and serves the pages and `/api/health`, and the script stops cleanly when not signed in. It has
   not yet been run against a real subscription.
@@ -304,7 +305,7 @@ the markup to match a visible breadcrumb, and the pages have none. `404.html` is
 | `robots.txt` | Disallows everything until `ALLOW_INDEXING=1`; then allows the site, blocks `/api/` and names the sitemap |
 | `sitemap.xml` | Every page plus a `property.html?id=` URL for each available, under-offer and let-agreed property (sold and let ones are left out and carry `noindex,follow`). Read from the feed, so it stays current |
 | Property page tags | `property.html?id=<id>` gets that listing's title, description, canonical URL, share image and `RealEstateListing` data in the HTML itself, so crawlers and link previews see it. An unknown id is a real 404 |
-| Old-site redirects (`server/redirects.js`) | 301s from the old PHP site: `property-details.php?id=` to the matching property (or to search if it is gone), `results-gallery.php`, `/buying/`, `/renting/`, town and area paths, `/payment.php` and `/article/...` (to the most relevant page, as the articles are not migrated). Checked against about 90 real old URLs in `server/test/fixtures/old-urls.txt` |
+| Old-site redirects (`server/redirects.js`) | 301s from the old PHP site: `property-details.php?id=` to the matching property (or to search if it is gone), `results-gallery.php`, `/buying/`, `/renting/`, town and area paths, `/payment.php` (to the contact page) and `/article/...` (to the most relevant page, as the articles are not migrated). Checked against about 90 real old URLs in `server/test/fixtures/old-urls.txt` |
 | Canonical host | With `ALLOW_INDEXING`, requests for any other hostname are 301-redirected to `SITE_URL` (so `mypropertybox.co.uk` goes to `www`). Not applied to `/api/`, `localhost` or IP addresses |
 | Speed | gzip or brotli for text (the 485 KB property feed is about 50 KB over the wire), ETags and 304 responses |
 
@@ -321,10 +322,9 @@ nothing and sets no cookies.
 |---|---|---|
 | `ALLOW_INDEXING` / `SITE_URL` | `1` / `https://www.mypropertybox.co.uk` | Turns on search indexing, `robots.txt`, the sitemap and the canonical-host redirect |
 | `GTM_ID` | `GTM-53J2272` | Loads Google Tag Manager on every page and shows the cookie banner. Unset = no tracking and no banner. Anything that is not a `GTM-XXXX` id is ignored |
-| `PAYMENT_URL` | the hosted card-payment page (Handepay) | Points "Pay by card" on `payments.html` at it. Must be `https`. Unset = the old site's `payment.php` |
 | `FEED_SOURCE_URL` | `https://old.mypropertybox.co.uk` | Where the listings feed reads the old website from. Needed after the domain switch, or the feed reads this site and goes blank. The sync refuses to publish if the address is not the old site |
 
-The server prints a warning at start-up when `ALLOW_INDEXING` is on and `GTM_ID` or `PAYMENT_URL` is missing, or the
+The server prints a warning at start-up when `ALLOW_INDEXING` is on and `GTM_ID` is missing, or the
 feed would read the live domain itself. The browser reads these through `/site-config.js`, which the server builds from
 the variables (the static copy used by GitHub Pages leaves everything off).
 
@@ -341,11 +341,8 @@ The cookies policy text was rewritten to match this; it needs a legal read befor
 **Cut-over checklist.** Do these in order:
 
 1. Deploy to the Node host in hidden-preview mode and review it on its own address.
-2. Decide where `payment.php` lives. The card form on `payments.html` is still on the old site. Set `PAYMENT_URL` to the
-   hosted payment page, or keep the old site running on another hostname (for example `old.mypropertybox.co.uk`) and
-   rebuild the pages with
-   `PAYMENT_URL=https://old.mypropertybox.co.uk/payment.php node tools/build-pages.js`, or replace it. The audit warns
-   while the link still points at the live domain, because that address will be this site after the switch.
+2. Keep the old site reachable on another hostname (for example `old.mypropertybox.co.uk`): the listings feed reads
+   from it, so set `FEED_SOURCE_URL` to that address. The old `payment.php` URL now redirects to the contact page.
 3. Bind the custom domain and a TLS certificate to the app, and point DNS at it (`www` as a CNAME to the host, and the
    bare domain forwarded to `www`). Lower the DNS TTL a day before.
 4. Redeploy with `-Index` (or set `ALLOW_INDEXING=1` and `SITE_URL=https://www.mypropertybox.co.uk` on any other
@@ -387,13 +384,10 @@ help speed and privacy). There is no `hreflang` (single-language site).
   - Terms: the old page headed one section "Winch & Co Holdings Ltd details", which looks like a template error. It
     now reads "My Property Box Ltd details". Clause 22 ends "exclusive jurisdiction of the English and Welsh", which
     looks truncated (probably missing "courts"). It is kept verbatim until confirmed.
-  - Payments: the card button still opens `mypropertybox.co.uk/payment.php`, and that form posts to a
-    `payments.handepay.co.uk/devtools/sigtest.php` URL, which looks like a test endpoint. Check it with Handepay and
-    your developer. The bank sort code and account number were copied from the old page and need confirming.
   - Careers: says there are no vacancies. Add roles when there are some.
 - **Still on the old site:** the instant valuation tool (it sends `X-Frame-Options: SAMEORIGIN`, so it cannot be
-  embedded; the hero form is the on-site replacement) and the card payment form. Move these before the old domain is
-  switched off.
+  embedded; the hero form is the on-site replacement). Move it before the old domain is switched off. There is no
+  online payments page on the new site by choice.
 - Switch off the hidden preview by following "SEO and going live" above (`-Index`, domain, redirects, Search Console).
 
 - Set `LEAD.endpoint`. Alerts also need a back end (or CRM automation) to send the emails.

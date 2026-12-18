@@ -6,7 +6,7 @@ const SALES = 'properties.html?section=sales', LETS = 'properties.html?section=l
 
 const PAGES = {
   '/about': 'about.html', '/careers': 'careers.html', '/complaints': 'complaints.html', '/contact': 'contact.html',
-  '/cookies-policy': 'cookies.html', '/privacy': 'privacy.html', '/terms': 'terms.html', '/payment': 'payments.html', '/payment.php': 'payments.html',
+  '/cookies-policy': 'cookies.html', '/privacy': 'privacy.html', '/terms': 'terms.html', '/payment': 'contact.html', '/payment.php': 'contact.html',
   '/selling': 'sell.html', '/buying': SALES, '/sales-properties': SALES, '/properties': 'properties.html', '/renting': LETS, '/rent-properties': LETS,
   '/property-management-landlords': 'landlords.html',
   '/hmo-specialists': 'hmo.html', '/hmo-staging': 'hmo.html',

@@ -1,5 +1,5 @@
 'use strict';
-// Go-live settings: the runtime config the browser reads (GTM and payment link), the cookie consent rules and the start-up warnings.
+// Go-live settings: the runtime config the browser reads (GTM), the cookie consent rules and the start-up warnings.
 const os = require('os');
 const fs = require('fs');
 const path = require('path');
@@ -7,13 +7,12 @@ process.env.DIARY_MODE = 'demo';
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mpb-cfg-'));
 delete process.env.ALLOW_INDEXING;
 delete process.env.GTM_ID;
-delete process.env.PAYMENT_URL;
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { createServer } = require('../server');
-const { gtmId, paymentUrl, configScript, goLiveWarnings } = require('../siteconfig');
+const { gtmId, configScript, goLiveWarnings } = require('../siteconfig');
 const consent = require('../../consent');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -26,18 +25,16 @@ test.before(async () => {
   base = 'http://127.0.0.1:' + server.address().port;
 });
 test.after(() => { server.close(); fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true }); });
-test.afterEach(() => { delete process.env.GTM_ID; delete process.env.PAYMENT_URL; });
+test.afterEach(() => { delete process.env.GTM_ID; });
 
-test('only a real GTM container id and an https payment page are accepted', () => {
+test('only a real GTM container id is accepted', () => {
   assert.equal(gtmId({ GTM_ID: ' GTM-53J2272 ' }), 'GTM-53J2272');
   for (const bad of ['', 'G-ABC123', 'gtm-53j2272', 'GTM-', 'GTM-53J2272";alert(1)//', 'UA-1234-1']) assert.equal(gtmId({ GTM_ID: bad }), '', bad);
-  assert.equal(paymentUrl({ PAYMENT_URL: 'https://pay.example.com/mpb?x=1' }), 'https://pay.example.com/mpb?x=1');
-  for (const bad of ['', 'http://pay.example.com', 'javascript:alert(1)', 'pay.example.com', '//pay.example.com']) assert.equal(paymentUrl({ PAYMENT_URL: bad }), '', bad);
 });
 
-test('the static config used by the preview keeps analytics and payments off', () => {
+test('the static config used by the preview keeps analytics off', () => {
   const cfg = evalConfig(fs.readFileSync(path.join(ROOT, 'site-config.js'), 'utf8'));
-  assert.deepEqual(cfg, { gtm: '', paymentUrl: '' });
+  assert.deepEqual(cfg, { gtm: '' });
 });
 
 test('http: /site-config.js is built from the environment and never cached', async () => {
@@ -45,16 +42,14 @@ test('http: /site-config.js is built from the environment and never cached', asy
   assert.equal(r.status, 200);
   assert.match(r.headers.get('content-type'), /javascript/);
   assert.equal(r.headers.get('cache-control'), 'no-cache');
-  assert.deepEqual(evalConfig(await r.text()), { gtm: '', paymentUrl: '' });
+  assert.deepEqual(evalConfig(await r.text()), { gtm: '' });
 
   process.env.GTM_ID = 'GTM-53J2272';
-  process.env.PAYMENT_URL = 'https://pay.example.com/mpb';
   r = await fetch(base + '/site-config.js');
-  assert.deepEqual(evalConfig(await r.text()), { gtm: 'GTM-53J2272', paymentUrl: 'https://pay.example.com/mpb' });
+  assert.deepEqual(evalConfig(await r.text()), { gtm: 'GTM-53J2272' });
 
   process.env.GTM_ID = 'nonsense';
-  process.env.PAYMENT_URL = 'http://insecure.example.com';
-  assert.deepEqual(evalConfig(configScript()), { gtm: '', paymentUrl: '' });
+  assert.deepEqual(evalConfig(configScript()), { gtm: '' });
 });
 
 test('every page loads the config and consent scripts before common.js', () => {
@@ -89,16 +84,15 @@ test('go-live warnings stay quiet on a test host and flag each missing setting o
 
   const live = { ALLOW_INDEXING: '1', SITE_URL: 'https://www.mypropertybox.co.uk' };
   const w = goLiveWarnings(live);
-  assert.equal(w.length, 2);
+  assert.equal(w.length, 1);
   assert.match(w.join('\n'), /GTM_ID/);
-  assert.match(w.join('\n'), /PAYMENT_URL/);
 
-  const ready = { ...live, GTM_ID: 'GTM-53J2272', PAYMENT_URL: 'https://pay.example.com/mpb' };
+  const ready = { ...live, GTM_ID: 'GTM-53J2272' };
   assert.deepEqual(goLiveWarnings(ready), []);
 });
 
 test('go-live warnings catch a feed that would read the site itself', () => {
-  const ready = { ALLOW_INDEXING: '1', SITE_URL: 'https://www.mypropertybox.co.uk', GTM_ID: 'GTM-53J2272', PAYMENT_URL: 'https://pay.example.com/mpb' };
+  const ready = { ALLOW_INDEXING: '1', SITE_URL: 'https://www.mypropertybox.co.uk', GTM_ID: 'GTM-53J2272' };
   assert.match(goLiveWarnings({ ...ready, FEED_REFRESH_MINUTES: '30' }).join('\n'), /FEED_SOURCE_URL/);
   assert.match(goLiveWarnings({ ...ready, FEED_REFRESH_MINUTES: '30', FEED_SOURCE_URL: 'https://www.mypropertybox.co.uk/' }).join('\n'), /FEED_SOURCE_URL/);
   assert.deepEqual(goLiveWarnings({ ...ready, FEED_REFRESH_MINUTES: '30', FEED_SOURCE_URL: 'https://old.mypropertybox.co.uk' }), []);

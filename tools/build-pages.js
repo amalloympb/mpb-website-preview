@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generates the town and area landing pages (estate-agents-<slug>.html), areas.html, the HMO, student, contact,
-// about and tenants pages, and the legal, careers and payments pages.
+// about and tenants pages, and the legal and careers pages.
 // The header, footer, icon sprite, hero image and trust logos are lifted from sell.html and properties.html,
 // and the office phone numbers from common.js, so the pages stay in step with the rest of the site.
 // Run from anywhere: node tools/build-pages.js
@@ -109,7 +109,6 @@ const HERO_IMG = pick(sell, /<div class="hero-media"[\s\S]*?<\/div>/, 'hero imag
 const MINI = pick(sell, /<div class="lp-mini">[\s\S]*?<\/div>/, 'trust logos');
 const CTA_IMG = pick(sell, /<div class="cta-bg"[\s\S]*?<\/div>/, 'CTA image');
 const OG_IMG = `${(process.env.SITE_URL || 'https://www.mypropertybox.co.uk').replace(/\/+$/, '')}/assets/og-image.jpg`;
-const PAYMENT_URL = process.env.PAYMENT_URL || 'https://www.mypropertybox.co.uk/payment.php';
 // Canonical and og:url are fixed to the live domain (same as server/seo.js and tools/seo-check.js)
 const SITE = (process.env.SITE_URL || 'https://www.mypropertybox.co.uk').replace(/\/+$/, '');
 
@@ -786,13 +785,12 @@ const SERVICE_PAGES = [
     ],
     heroRow: '<a class="btn btn-mint" href="properties.html?section=lets">Search properties to let</a>\n          <a class="btn btn-ghost" href="properties.html?section=students">Student properties</a>',
     info: {
-      kicker: 'For tenants', h2: 'Everything for <em>renting.</em>', four: true,
-      sub: 'Find a home, get in touch, or make a payment.',
+      kicker: 'For tenants', h2: 'Everything for <em>renting.</em>',
+            sub: 'Find a home or get in touch with your local office.',
       cards: [
         ['search', 'Find a home', 'Search all of our properties to let, with photos, maps and key details.', ['properties.html?section=lets', 'Properties to let']],
         ['users', 'Student properties', 'Browse student lets, with rent shown per person per week where available.', ['properties.html?section=students', 'Student properties']],
-        ['pin', 'Already renting with us?', 'Call the office that looks after your area. You will find every office number on our contact page.', ['contact.html#offices', 'Contact your office']],
-        ['key', 'Online payments', 'Use our online payments page. Not sure which payment applies to you? Call your local office.', ['payments.html', 'Online payments']]
+        ['pin', 'Already renting with us?', 'Call the office that looks after your area. You will find every office number on our contact page.', ['contact.html#offices', 'Contact your office']]
       ]
     },
     magnet: {
@@ -805,8 +803,7 @@ const SERVICE_PAGES = [
     faq: [
       ['How do I arrange a viewing?', 'Open any property to let and use the viewing request form. Your local team will confirm the time with you.'],
       ['How is rent shown?', 'Rent is usually shown per calendar month (pcm). Student properties are usually shown per person per week (pppw).'],
-      ['Who do I contact if I already rent with you?', 'Call your local office. You will find the number for your area on our contact page.'],
-      ['Where can I make an online payment?', 'Use our online payments page. If you are not sure which payment applies to you, please call your local office.']
+      ['Who do I contact if I already rent with you?', 'Call your local office. You will find the number for your area on our contact page.']
     ],
     cta: {
       h2: 'Find your next <em>home.</em>', p: 'Search our properties to let, or get in touch with your local office.',
@@ -862,7 +859,7 @@ const SERVICE_PAGES = [
   }
 ];
 
-// ---- Document pages: legal text, careers and payments ----
+// ---- Document pages: legal text and careers ----
 // Body copy is the wording published on the current mypropertybox.co.uk pages, kept as close to verbatim as possible.
 const slugify = s => s.replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -1078,35 +1075,6 @@ const DOC_PAGES = [
         <p>If you would like to get in touch, you will find every office on our contact page.</p>
         <div class="row">
           <a class="btn btn-navy" href="contact.html">Contact us</a>
-        </div>`
-  },
-  {
-    file: 'payments.html', toc: false, wide: true,
-    title: 'Online Payments | My Property Box',
-    desc: 'Pay My Property Box by debit or credit card through our secure payment form, or by bank transfer.',
-    eyebrow: 'Tenants',
-    h1: 'Online <em>payments</em>',
-    lead: 'Pay by debit or credit card, or transfer the money directly from your bank account.',
-    body: `        <div class="doc-split">
-          <article class="doc-card">
-            <p class="kicker">Debit or credit card</p>
-            <h2>Pay by card</h2>
-            <p>For a one-off payment by debit card or credit card, use our secure payment form. It opens on our main website, where you choose the payment type: deposit, rent or other.</p>
-            <a class="btn btn-navy" data-pay-link href="${PAYMENT_URL}" target="_blank" rel="noopener">Pay by card</a>
-          </article>
-          <article class="doc-card">
-            <p class="kicker">Bank transfer</p>
-            <h2>Pay directly into our account</h2>
-            <p>If you prefer to pay directly from your bank account, you can pay into our bank using these details.</p>
-            <dl class="doc-facts big">
-              <div><dt>Sort code</dt><dd>20-25-29</dd></div>
-              <div><dt>Account number</dt><dd>33775119</dd></div>
-            </dl>
-          </article>
-        </div>
-        <p class="doc-note">Not sure which payment applies to you? Call your local office before you pay.</p>
-        <div class="row">
-          <button type="button" class="btn btn-line" data-call>Call your local office</button>
         </div>`
   },
   {
