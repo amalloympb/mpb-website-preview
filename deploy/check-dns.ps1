@@ -11,7 +11,7 @@
 
 .EXAMPLE
   ./check-dns.ps1 -Server ns.mainnameserver.com -Phase mirror   # today's zone at Ina4 (asuid and old will FAIL: they are new)
-  ./check-dns.ps1 -Server ns.123-reg.co.uk -Phase mirror        # the new zone, before switching nameservers
+  ./check-dns.ps1 -Server nsXX.domaincontrol.com -Phase mirror  # 123-reg's own servers (read the real names from 123-reg: Manage > DNS > Nameservers)
   ./check-dns.ps1 -Phase golive                                 # the public internet (8.8.8.8) after cut-over
 #>
 param(

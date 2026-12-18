@@ -78,7 +78,11 @@ The price and any extra renewal term are shown at checkout.
 
 In 123-reg: **Manage** next to the domain, then **DNS**, then **Add New Record**. Hostname is just the label (`www`, `autodiscover`, ...) and `@` means the bare domain. If the form insists, put a full stop on the end of CNAME and MX targets (e.g. `autodiscover.outlook.com.`). TTL: leave Default, except choose the lowest (300) for the two records marked **flip**.
 
-> If 123-reg will not let you edit records while the nameservers still point at Ina4, switch the nameservers first and then enter the whole list in one sitting, in the evening (mail that arrives in the gap is retried by the sender, but do it quickly). Otherwise enter everything first and switch afterwards.
+> **123-reg's own nameservers** look like `nsXX.domaincontrol.com` (XX is a number 123-reg assigns). Do not use `ns.123-reg.co.uk`: it is the legacy set and holds nothing for this domain. Read the real names in 123-reg under **Manage, DNS, Nameservers** after choosing **123 Reg Nameservers**.
+>
+> 123-reg's help says records only take effect once the domain uses 123-reg's nameservers, and the DNS tab may refuse edits until then. Check whether **Add New Record** works while the nameservers still point at Ina4. If it does, enter everything first and switch afterwards. If not, switch the nameservers first and then enter the whole list in one sitting, **mail records first** (rows 1 and 2, then 6 to 13), in the evening. Mail that arrives in the gap is retried by the sender, but do it quickly.
+>
+> A printable step-by-step version of this part is in `123-reg-DNS-setup-sheet.docx`.
 
 ### 3a. Email and everything else that must NOT change (copy exactly)
 
@@ -128,8 +132,8 @@ If you used the fast path in Part 1 (Ina4 already pointed the website at Azure),
 | 2 | You | Azure: click **Sync** in Deployment Center (so the Azure copy has the latest code) and add the SMTP settings (see the end of this page) |
 | 3 | Ina4 | Changes the tag. 123-reg then shows the domain in your account |
 | 4 | You | Enter rows 1 to 21 at 123-reg (Part 3) |
-| 5 | You | Check the new zone **before it is live**: `./deploy/check-dns.ps1 -Server ns.123-reg.co.uk -Phase mirror`. It must report every check passed |
-| 6 | You | In the evening, switch nameservers to the 123-reg defaults (**DNS, Nameservers, Change Nameservers**): `ns.123-reg.co.uk` and `ns2.123-reg.co.uk`. Both zones are identical, so nobody notices |
+| 5 | You | Check the new zone **before it is live** (only possible if 123-reg let you enter records first, otherwise do this right after step 6): `./deploy/check-dns.ps1 -Server nsXX.domaincontrol.com -Phase mirror`, using the real name from 123-reg. It must report every check passed |
+| 6 | You | In the evening, switch nameservers to the 123-reg defaults (**DNS, Nameservers, Change Nameservers, 123 Reg Nameservers**). 123-reg then shows the two `nsXX.domaincontrol.com` names. Both zones are identical, so nobody notices |
 | 7 | You | Confirm the switch with `nslookup -type=NS mypropertybox.co.uk 8.8.8.8` (should list 123-reg), then send a test email in and out of a mailbox. Nominet updates quickly but caches can take up to 48 hours |
 | 8 | You | Azure, Settings, Custom domains: add `www.mypropertybox.co.uk` and `mypropertybox.co.uk` (validated by the `asuid` records) |
 | 9 | You | **Go live:** flip rows 20 and 21 (Part 3b) |
