@@ -1,8 +1,11 @@
 'use strict';
-// Emails website leads to the right office. A small SMTP client (no dependencies) plus lead formatting and routing.
+// Emails website leads to the right office. A small SMTP client and an Azure Communication Services email sender (no dependencies),
+// plus lead formatting and routing.
 // Recipients come only from environment settings, never from the request, so the form cannot be used to send mail elsewhere.
 const net = require('net');
 const tls = require('tls');
+const http = require('http');
+const https = require('https');
 const os = require('os');
 const crypto = require('crypto');
 const { haversine } = require('./geo');
@@ -61,15 +64,33 @@ function encodeHeader(s) {
 }
 
 // ---- Configuration ----
-// Returns null unless SMTP is set up and at least one recipient is configured.
+// "endpoint=https://name.communication.azure.com/;accesskey=BASE64KEY" (the access key itself ends in '=', so split on the first one only).
+function parseAcs(v) {
+  const o = {};
+  for (const part of String(v || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) o[part.slice(0, i).trim().toLowerCase()] = part.slice(i + 1).trim();
+  }
+  let u;
+  try { u = new URL(o.endpoint); } catch (e) { return null; }
+  const local = /^(127\.0\.0\.1|localhost)$/.test(u.hostname); // plain http is allowed for a local test server only
+  if (!(u.protocol === 'https:' || (u.protocol === 'http:' && local)) || !/^[A-Za-z0-9+/]+={0,2}$/.test(o.accesskey || '')) return null;
+  return { endpoint: u.origin, key: Buffer.from(o.accesskey, 'base64') };
+}
+
+// Returns null unless a mail sender (SMTP, or Azure email) is set up and at least one recipient is configured.
 function config(env = process.env) {
   const from = parseFrom(env.MAIL_FROM);
   const to = list(env.LEAD_EMAIL_TO).filter(isAddress);
   const anyOffice = OFFICES.some(o => list(env['LEAD_EMAIL_' + o.id.toUpperCase()]).some(isAddress));
-  if (!env.SMTP_HOST || !from || !(to.length || anyOffice)) return null;
+  if (!from || !(to.length || anyOffice)) return null;
+  if (!env.SMTP_HOST) {
+    const acs = parseAcs(env.ACS_CONNECTION_STRING);
+    return acs ? { kind: 'acs', acs, from, to } : null;
+  }
   const secure = /^(1|true|yes)$/i.test(env.SMTP_SECURE || '');
   return {
-    host: env.SMTP_HOST, port: Number(env.SMTP_PORT) || (secure ? 465 : 587), secure,
+    kind: 'smtp', host: env.SMTP_HOST, port: Number(env.SMTP_PORT) || (secure ? 465 : 587), secure,
     user: env.SMTP_USER || '', pass: env.SMTP_PASS || '',
     insecure: /^(1|true|yes)$/i.test(env.SMTP_ALLOW_INSECURE || ''),
     from, to
@@ -249,6 +270,58 @@ async function smtpSend(cfg, { from, to, data }, timeout = 15000) {
   }
 }
 
+// ---- Azure Communication Services email (HTTPS API, signed with the resource's access key) ----
+function acsRequest(acs, method, path, payload, timeout = 15000) {
+  const url = new URL(path, acs.endpoint);
+  const body = payload ? Buffer.from(JSON.stringify(payload)) : Buffer.alloc(0);
+  const date = new Date().toUTCString();
+  const hash = crypto.createHash('sha256').update(body).digest('base64');
+  const sig = crypto.createHmac('sha256', acs.key).update(`${method}\n${url.pathname}${url.search}\n${date};${url.host};${hash}`).digest('base64');
+  return new Promise((resolve, reject) => {
+    const req = (url.protocol === 'http:' ? http : https).request(url, {
+      method, timeout,
+      headers: {
+        'x-ms-date': date, 'x-ms-content-sha256': hash, 'Content-Type': 'application/json', 'Content-Length': body.length,
+        Authorization: `HMAC-SHA256 SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature=${sig}`
+      }
+    }, res => {
+      const chunks = [];
+      res.on('data', c => chunks.push(c));
+      res.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try { json = JSON.parse(text); } catch (e) { /* not JSON */ }
+        resolve({ status: res.statusCode, json, text });
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('Azure email timeout')));
+    req.on('error', reject);
+    req.end(body);
+  });
+}
+
+// Azure accepts the message (202) and delivers it afterwards; the returned id can be checked with acsStatus().
+async function acsSend(acs, { from, to, cc, replyTo, subject, text }) {
+  const addr = a => ({ address: a });
+  const r = await acsRequest(acs, 'POST', '/emails:send?api-version=2023-03-31', {
+    senderAddress: from.addr,
+    content: { subject, plainText: text },
+    recipients: { to: to.map(addr), ...(cc.length ? { cc: cc.map(addr) } : {}) },
+    ...(replyTo ? { replyTo: [addr(replyTo)] } : {}),
+    userEngagementTrackingDisabled: true
+  });
+  if (r.status !== 202 || !r.json || !r.json.id) {
+    const why = r.json && r.json.error ? `${r.json.error.code || ''} ${r.json.error.message || ''}` : r.text;
+    throw new Error(`Azure email failed: ${r.status} ${String(why).replace(/\s+/g, ' ').slice(0, 200)}`);
+  }
+  return r.json.id;
+}
+
+async function acsStatus(acs, id) {
+  const r = await acsRequest(acs, 'GET', `/emails/operations/${encodeURIComponent(id)}?api-version=2023-03-31`);
+  return r.json || { status: `http ${r.status}` };
+}
+
 // Emails a lead. Resolves { sent: false } when mail is not configured; throws if sending fails.
 async function sendLeadEmail(rec, env = process.env) {
   const cfg = config(env);
@@ -256,6 +329,10 @@ async function sendLeadEmail(rec, env = process.env) {
   const { to, cc } = recipientsFor(rec.office, env);
   if (!to.length) return { sent: false, reason: 'no_recipient' };
   const { subject, text, replyTo } = formatLead(rec);
+  if (cfg.kind === 'acs') {
+    const id = await acsSend(cfg.acs, { from: cfg.from, to, cc, replyTo, subject, text });
+    return { sent: true, to: [...to, ...cc], id };
+  }
   const data = buildMessage({ from: cfg.from, to, cc, replyTo, subject, text });
   await smtpSend(cfg, { from: cfg.from.addr, to: [...to, ...cc], data });
   return { sent: true, to: [...to, ...cc] };
@@ -276,4 +353,4 @@ function viewingRecord(r, property) {
   };
 }
 
-module.exports = { OFFICES, officeId, officeForProperty, config, recipientsFor, formatLead, buildMessage, viewingRecord, smtpSend, sendLeadEmail, isAddress };
+module.exports = { OFFICES, officeId, officeForProperty, config, recipientsFor, formatLead, buildMessage, viewingRecord, smtpSend, acsSend, acsStatus, sendLeadEmail, isAddress };

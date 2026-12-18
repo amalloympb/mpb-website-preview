@@ -261,10 +261,13 @@ emailed to the right office (`server/mail.js`).
   override it for that office (the lead's office comes from the town page, the callback office choice, or the
   property: Rightmove rows by branch, the rest the nearest office). `LEAD_EMAIL_CC` is copied on everything.
   **Reply** in the mail client goes to the visitor. Nothing is guessed: with no inbox set, nothing is sent.
-- **Mail settings.** `SMTP_HOST`, `SMTP_PORT` (587 STARTTLS by default; `SMTP_SECURE=true` for 465), `SMTP_USER`,
-  `SMTP_PASS` and `MAIL_FROM` (see `server/.env.example`). It refuses to send without TLS. Microsoft 365 needs SMTP
-  AUTH enabled for the mailbox and Google Workspace needs an app password, so check that with whoever manages the
-  email. If SMTP is awkward, point `LEAD_WEBHOOK_URL` at Zapier, Make or Power Automate instead.
+- **Mail settings.** Two ways to send. **Azure Communication Services email** (no password to manage, and it keeps
+  working when Microsoft turns off basic SMTP sign-in): set `ACS_CONNECTION_STRING` (the resource's connection
+  string, which holds its access key), `MAIL_FROM` (an address on a domain verified in that resource) and
+  `LEAD_EMAIL_TO`. Or **SMTP**: `SMTP_HOST`, `SMTP_PORT` (587 STARTTLS by default; `SMTP_SECURE=true` for 465),
+  `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` (see `server/.env.example`); it refuses to send without TLS, Microsoft 365
+  needs SMTP AUTH enabled for the mailbox, and Google Workspace needs an app password. If both are set, SMTP is used.
+  If neither suits, point `LEAD_WEBHOOK_URL` at Zapier, Make or Power Automate instead.
 - **Safety.** Every lead is logged first, so a mail failure never loses one. A mail failure is logged and the
   visitor still sees success. Limits: 10 leads per IP per 10 minutes (`RATE_LEADS`) and 200 emails per hour overall
   (`RATE_LEADS_GLOBAL`), after which leads are logged but not emailed. Bodies over 32 KB, unknown lead types, a

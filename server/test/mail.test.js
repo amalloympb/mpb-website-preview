@@ -163,3 +163,75 @@ test('headers: line breaks in visitor-supplied text cannot add headers or recipi
 test('sendLeadEmail: not configured is a quiet no-op', async () => {
   assert.deepEqual(await mail.sendLeadEmail(rec(), {}), { sent: false, reason: 'not_configured' });
 });
+
+const crypto = require('node:crypto');
+const http = require('node:http');
+const KEY = crypto.randomBytes(32);
+
+// A stand-in for the Azure email API that checks the request signature the way Azure does.
+const fakeAcs = (status = 202) => new Promise(resolve => {
+  const seen = [];
+  const srv = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', c => chunks.push(c));
+    req.on('end', () => {
+      const body = Buffer.concat(chunks);
+      const h = req.headers;
+      const toSign = `${req.method}\n${req.url}\n${h['x-ms-date']};${h.host};${h['x-ms-content-sha256']}`;
+      const sig = crypto.createHmac('sha256', KEY).update(toSign).digest('base64');
+      const ok = h['x-ms-content-sha256'] === crypto.createHash('sha256').update(body).digest('base64')
+        && h.authorization === `HMAC-SHA256 SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature=${sig}`;
+      seen.push({ method: req.method, url: req.url, body: body.length ? JSON.parse(body) : null, ok });
+      res.writeHead(ok ? status : 401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(ok ? (status === 202 ? { id: 'op-123', status: 'Running' } : { error: { code: 'DomainNotLinked', message: 'Sender domain is not linked' } }) : { error: { code: 'Unauthorized', message: 'bad signature' } }));
+    });
+  });
+  srv.listen(0, '127.0.0.1', () => resolve({ seen, port: srv.address().port, close: () => new Promise(r => srv.close(r)) }));
+});
+const acsEnv = port => ({
+  ACS_CONNECTION_STRING: `endpoint=http://127.0.0.1:${port}/;accesskey=${KEY.toString('base64')}`,
+  MAIL_FROM: 'My Property Box website <website@example.com>', LEAD_EMAIL_TO: 'info@example.com', LEAD_EMAIL_CC: 'boss@example.com'
+});
+
+test('azure email: config accepts a good connection string only', () => {
+  const good = { MAIL_FROM: 'web@example.com', LEAD_EMAIL_TO: 'info@example.com' };
+  const ok = mail.config({ ...good, ACS_CONNECTION_STRING: `endpoint=https://mpb.uk.communication.azure.com/;accesskey=${KEY.toString('base64')}` });
+  assert.equal(ok.kind, 'acs');
+  assert.equal(ok.acs.endpoint, 'https://mpb.uk.communication.azure.com');
+  assert.deepEqual(ok.acs.key, KEY);
+  assert.equal(mail.config({ ...good, ACS_CONNECTION_STRING: 'endpoint=https://mpb.uk.communication.azure.com/' }), null, 'no key');
+  assert.equal(mail.config({ ...good, ACS_CONNECTION_STRING: 'endpoint=http://example.com/;accesskey=QUJD' }), null, 'plain http only for localhost');
+  assert.equal(mail.config({ ...good, ACS_CONNECTION_STRING: 'endpoint=https://mpb.uk.communication.azure.com/;accesskey=QUJD' }).kind, 'acs');
+  assert.equal(mail.config({ MAIL_FROM: 'web@example.com', ACS_CONNECTION_STRING: 'endpoint=https://a.b/;accesskey=QUJD' }), null, 'no recipient');
+  assert.equal(mail.config({ ...good, SMTP_HOST: 'smtp.example.com', ACS_CONNECTION_STRING: 'endpoint=https://a.b/;accesskey=QUJD' }).kind, 'smtp', 'SMTP wins when both are set');
+});
+
+test('azure email: sends a signed request with fixed recipients and a reply-to', async () => {
+  const srv = await fakeAcs();
+  try {
+    const r = await mail.sendLeadEmail(rec(), acsEnv(srv.port));
+    assert.deepEqual(r, { sent: true, to: ['info@example.com', 'boss@example.com'], id: 'op-123' });
+    const q = srv.seen[0];
+    assert.ok(q.ok, 'signature verified');
+    assert.equal(q.method, 'POST');
+    assert.equal(q.url, '/emails:send?api-version=2023-03-31');
+    assert.equal(q.body.senderAddress, 'website@example.com');
+    assert.deepEqual(q.body.recipients, { to: [{ address: 'info@example.com' }], cc: [{ address: 'boss@example.com' }] });
+    assert.deepEqual(q.body.replyTo, [{ address: 'jo@example.com' }]);
+    assert.equal(q.body.content.subject, 'Valuation request (sell): 1 High Street, Darlington - Jo Bloggs');
+    assert.match(q.body.content.plainText, /Name: Jo Bloggs/);
+    assert.equal(q.body.userEngagementTrackingDisabled, true);
+    assert.deepEqual(await mail.acsStatus(mail.config(acsEnv(srv.port)).acs, 'op-123'), { id: 'op-123', status: 'Running' });
+    assert.equal(srv.seen[1].method, 'GET');
+  } finally { await srv.close(); }
+});
+
+test('azure email: a refusal is reported with Azure\'s reason, not swallowed', async () => {
+  const srv = await fakeAcs(400);
+  try {
+    await assert.rejects(mail.sendLeadEmail(rec(), acsEnv(srv.port)), /Azure email failed: 400 DomainNotLinked Sender domain is not linked/);
+    const bad = { ...acsEnv(srv.port), ACS_CONNECTION_STRING: `endpoint=http://127.0.0.1:${srv.port}/;accesskey=${crypto.randomBytes(32).toString('base64')}` };
+    await assert.rejects(mail.sendLeadEmail(rec(), bad), /Azure email failed: 401/);
+  } finally { await srv.close(); }
+});
+
