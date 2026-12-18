@@ -5,7 +5,7 @@
   const PAGE = 24;
 
   const SECTIONS = {
-    sales: { tab: 'For sale', noun: 'for sale', head: 'homes for sale', soldLbl: 'Include sold' },
+    sales: { tab: 'For sale', noun: 'for sale', head: 'homes for sale', soldLbl: 'Include sold STC' },
     lets: { tab: 'To let', noun: 'to let', head: 'properties to let', soldLbl: 'Include let agreed' },
     students: { tab: 'Students', noun: 'student lets', head: 'student properties', soldLbl: 'Include let agreed' }
   };
@@ -22,7 +22,7 @@
   let all = [], F = [], names = [], ready = false;
 
   const tokens = s => norm(s).split(' ').filter(Boolean);
-  const gate =  p => p.status === 'available' || p.status === 'sstc' || S.sold;
+  const gate = p => p.status === 'available' || S.sold;
   const priceOf = (p, s) => (s === 'sales' ? p.price : s === 'students' ? p.price_pppw : p.price_pcm);
   const matchLoc = (p, toks) => toks.every(t => p._p.includes(' ' + t));
   const opt = (v, t) => { const o = el('option', '', t); o.value = v; return o; };
