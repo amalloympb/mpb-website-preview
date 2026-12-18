@@ -35,6 +35,65 @@ const officeForProperty = p => {
   return haversine(best, p) <= 45 ? best.id : '';
 };
 
+// ---- Which office and department an enquiry is for ----
+// Town names and postcode areas follow the town pages (tools/build-pages.js), so the website and the inbox agree.
+const TOWN_OFFICE = {
+  darlington: ['darlington', 'durham', 'newton aycliffe', 'bishop auckland', 'seaham', 'chester-le-street', 'consett', 'peterlee', 'spennymoor', 'stanley', 'barnard castle', 'shildon', 'ferryhill', 'crook', 'middlesbrough', 'thornaby', 'yarm', 'stockton', 'stockton-on-tees', 'hartlepool', 'billingham', 'redcar', 'guisborough', 'tees valley', 'county durham'],
+  newcastle: ['newcastle', 'newcastle upon tyne', 'gosforth', 'jesmond', 'heaton', 'fenham', 'ashington', 'tynemouth', 'north shields', 'whitley bay', 'wallsend', 'washington', 'jarrow', 'morpeth', 'cramlington', 'hexham', 'blyth', 'gateshead', 'south shields', 'sunderland', 'northumberland', 'tyne and wear', 'tyne & wear'],
+  northallerton: ['northallerton', 'catterick', 'thirsk', 'bedale', 'richmond', 'leyburn', 'ripon', 'harrogate', 'skipton', 'scarborough', 'whitby', 'malton', 'selby', 'north yorkshire'],
+  carlisle: ['carlisle', 'cockermouth', 'wigton', 'brampton', 'workington', 'maryport', 'keswick', 'longtown'],
+  penrith: ['penrith', 'appleby', 'kirkby stephen', 'alston'],
+  kendal: ['kendal', 'windermere', 'ambleside', 'kirkby lonsdale', 'sedbergh', 'grange-over-sands']
+};
+const TOWNS = Object.entries(TOWN_OFFICE).flatMap(([id, names]) => names.map(n => [new RegExp(`(^|[^a-z])${n.replace(/[-\s]/g, '[-\\s]')}([^a-z]|$)`), id]));
+
+function officeFromPostcode(text) {
+  const m = /^([A-Z]{1,2})(\d{1,2})[A-Z]?(?:\s*\d[A-Z]{2})?$/.exec(String(text || '').trim().toUpperCase()) || /\b([A-Z]{1,2})(\d{1,2})[A-Z]?\s*\d[A-Z]{2}\b/.exec(String(text || '').toUpperCase());
+  if (!m) return '';
+  const area = m[1], n = Number(m[2]);
+  if (area === 'NE') return 'newcastle';
+  if (area === 'SR') return n === 7 ? 'darlington' : 'newcastle';
+  if (area === 'DH' || area === 'TS') return 'darlington';
+  if (area === 'DL') return n >= 6 && n <= 11 ? 'northallerton' : 'darlington';
+  if (area === 'HG' || (area === 'YO' && [7, 8, 11, 12, 13, 14, 17, 18, 21, 22].includes(n))) return 'northallerton';
+  if (area === 'CA') return [10, 11, 16, 17].includes(n) ? 'penrith' : 'carlisle';
+  if (area === 'LA' && n >= 8 && n <= 23) return 'kendal';
+  return '';
+}
+
+// Forms rarely name an office: they ask for the property's postcode or town. Postcode first, then a town name
+// (the last town mentioned wins, so "Stanley Road, Newcastle" is Newcastle).
+function locateOffice(fields) {
+  const f = fields || {};
+  const texts = [f.location, f.postcode, f.town, f.property_address, f.search && f.search.location].filter(t => typeof t === 'string' && t);
+  for (const t of texts) { const o = officeFromPostcode(t); if (o) return o; }
+  for (const t of texts) {
+    const s = t.toLowerCase();
+    let best = null;
+    for (const [re, id] of TOWNS) {
+      const m = re.exec(s);
+      if (m && (!best || m.index > best.at)) best = { at: m.index, id };
+    }
+    if (best) return best.id;
+  }
+  return '';
+}
+
+const SECTION_DEPT = { sales: 'sales', lets: 'lettings', students: 'lettings' };
+const INTENT_DEPT = { sell: 'sales', buy: 'sales', let: 'lettings', manage: 'lettings', rent: 'lettings' };
+
+// 'sales', 'lettings', or '' when the enquiry does not say (then both of the office's inboxes get it).
+function departmentFor(rec) {
+  const f = (rec && rec.fields) || {};
+  for (const v of [rec && rec.department, f.department]) {
+    const k = String(v || '').toLowerCase();
+    if (k === 'sales' || k === 'lettings') return k;
+  }
+  if (rec && rec.type === 'compliance_check') return 'lettings';
+  const section = f.property_section || (f.search && f.search.section);
+  return SECTION_DEPT[section] || INTENT_DEPT[String(f.intent || '').toLowerCase()] || '';
+}
+
 // ---- Addresses and headers ----
 const ADDR = /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 const isAddress = v => typeof v === 'string' && v.length <= 254 && ADDR.test(v);
@@ -82,7 +141,7 @@ function parseAcs(v) {
 function config(env = process.env) {
   const from = parseFrom(env.MAIL_FROM);
   const to = list(env.LEAD_EMAIL_TO).filter(isAddress);
-  const anyOffice = OFFICES.some(o => list(env['LEAD_EMAIL_' + o.id.toUpperCase()]).some(isAddress));
+  const anyOffice = OFFICES.some(o => [o.id, o.id + '_sales', o.id + '_lettings'].some(k => list(env['LEAD_EMAIL_' + k.toUpperCase()]).some(isAddress)));
   if (!from || !(to.length || anyOffice)) return null;
   if (!env.SMTP_HOST) {
     const acs = parseAcs(env.ACS_CONNECTION_STRING);
@@ -97,10 +156,19 @@ function config(env = process.env) {
   };
 }
 
-function recipientsFor(office, env = process.env) {
-  const own = list(env['LEAD_EMAIL_' + String(office || '').toUpperCase()]).filter(isAddress);
-  const main = own.length ? own : list(env.LEAD_EMAIL_TO).filter(isAddress);
-  const cc = list(env.LEAD_EMAIL_CC).filter(isAddress).filter(a => !main.includes(a));
+// Who gets an enquiry: the office's inbox for the department (LEAD_EMAIL_DARLINGTON_SALES, LEAD_EMAIL_PENRITH_LETTINGS...).
+// When the department is not known both of the office's inboxes get it. An office with no inbox of its own, or an enquiry
+// for no office, goes to LEAD_EMAIL_TO. Addresses come from the environment only, never from the request.
+function recipientsFor(office, env = process.env, dept = '') {
+  const get = k => list(env[k]).filter(isAddress);
+  const o = String(office || '').toUpperCase();
+  let main = [];
+  if (o) {
+    main = [...new Set((dept ? [dept] : ['sales', 'lettings']).flatMap(d => get(`LEAD_EMAIL_${o}_${d.toUpperCase()}`)))];
+    if (!main.length) main = get('LEAD_EMAIL_' + o);
+  }
+  if (!main.length) main = get('LEAD_EMAIL_TO');
+  const cc = get('LEAD_EMAIL_CC').filter(a => !main.includes(a));
   return { to: main, cc };
 }
 
@@ -121,7 +189,7 @@ const LABELS = {
   listed_elsewhere: 'Listed elsewhere', managed_by: 'Currently managed by', portfolio: 'Portfolio size', marketing: 'Marketing consent'
 };
 const FIRST = ['name', 'email', 'phone', 'contact_pref', 'enquiry_type', 'intent', 'message', 'property_address', 'viewing_slot', 'viewing_date', 'viewing_time', 'appraisal_date', 'appraisal_time', 'address', 'postcode', 'town'];
-const HIDE = new Set(['lead_type', 'submitted_at', 'office', 'page', 'attribution', 'consent_statement', 'consent', 'company_website', 'ref', 'received']);
+const HIDE = new Set(['lead_type', 'submitted_at', 'office', 'department', 'page', 'attribution', 'consent_statement', 'consent', 'company_website', 'ref', 'received']);
 
 const label = k => LABELS[k] || (k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' '));
 function show(v) {
@@ -149,6 +217,8 @@ function formatLead(rec) {
   if (rec.ref) lines.push(`Reference: ${rec.ref}`);
   lines.push(`Received: ${when(rec.received)}`);
   if (rec.office) lines.push(`Office: ${(OFFICES.find(o => o.id === rec.office) || {}).name || rec.office}`);
+  const dept = departmentFor(rec);
+  if (dept) lines.push(`Department: ${dept === 'sales' ? 'Sales' : 'Lettings'}`);
   lines.push('');
   for (const k of keys) lines.push(`${label(k)}: ${show(f[k]).slice(0, 1500)}`);
   if (rec.note) lines.push('', rec.note);
@@ -326,7 +396,7 @@ async function acsStatus(acs, id) {
 async function sendLeadEmail(rec, env = process.env) {
   const cfg = config(env);
   if (!cfg) return { sent: false, reason: 'not_configured' };
-  const { to, cc } = recipientsFor(rec.office, env);
+  const { to, cc } = recipientsFor(rec.office, env, departmentFor(rec));
   if (!to.length) return { sent: false, reason: 'no_recipient' };
   const { subject, text, replyTo } = formatLead(rec);
   if (cfg.kind === 'acs') {
@@ -344,7 +414,7 @@ const NOTE_UNDIARISED = 'A slot has been held on the website so it is not offere
 function viewingRecord(r, property) {
   const c = r.contact, p = r.property;
   return {
-    type: 'viewing_booking', ref: r.ref, received: r.received, office: officeForProperty(property),
+    type: 'viewing_booking', ref: r.ref, received: r.received, office: officeForProperty(property), department: SECTION_DEPT[p.section] || '',
     fields: {
       name: c.name, email: c.email, phone: c.phone, message: c.message, buyer_position: c.buyer_position, occupants: c.occupants, move_in_date: c.move_in_date,
       property_address: p.address, property_price: p.price, property_url: p.url, property_crm: p.crm, viewing_slot: `${r.slot.local} (UK time)`
@@ -353,4 +423,4 @@ function viewingRecord(r, property) {
   };
 }
 
-module.exports = { OFFICES, officeId, officeForProperty, config, recipientsFor, formatLead, buildMessage, viewingRecord, smtpSend, acsSend, acsStatus, sendLeadEmail, isAddress };
+module.exports = { OFFICES, officeId, officeForProperty, locateOffice, departmentFor, config, recipientsFor, formatLead, buildMessage, viewingRecord, smtpSend, acsSend, acsStatus, sendLeadEmail, isAddress };

@@ -69,6 +69,75 @@ test('config and recipients come from the environment only', () => {
   assert.deepEqual(mail.recipientsFor('', env).to, ['info@example.com']);
 });
 
+// The production routing: <office>-<sales|lettings>@ for the four offices with mailboxes, everything else to the default inbox.
+const ROUTES = {};
+for (const o of ['darlington', 'newcastle', 'carlisle', 'penrith']) for (const d of ['sales', 'lettings']) ROUTES[`LEAD_EMAIL_${o.toUpperCase()}_${d.toUpperCase()}`] = `${o}-${d}@example.com`;
+const ROUTED = { LEAD_EMAIL_TO: 'communications@example.com', ...ROUTES };
+
+test('routing: each of the eight inboxes gets its own office and department, nobody else', () => {
+  for (const o of ['darlington', 'newcastle', 'carlisle', 'penrith']) {
+    for (const d of ['sales', 'lettings']) assert.deepEqual(mail.recipientsFor(o, ROUTED, d), { to: [`${o}-${d}@example.com`], cc: [] }, `${o} ${d}`);
+    assert.deepEqual(mail.recipientsFor(o, ROUTED).to, [`${o}-sales@example.com`, `${o}-lettings@example.com`], `${o}: department unknown goes to both inboxes of that office`);
+  }
+  assert.deepEqual(mail.recipientsFor('northallerton', ROUTED, 'sales').to, ['communications@example.com'], 'no mailbox for this office yet');
+  assert.deepEqual(mail.recipientsFor('kendal', ROUTED, 'lettings').to, ['communications@example.com']);
+  assert.deepEqual(mail.recipientsFor('', ROUTED, 'sales').to, ['communications@example.com'], 'no office');
+  assert.deepEqual(mail.recipientsFor('darlington', { ...ROUTED, LEAD_EMAIL_DARLINGTON: 'old@example.com' }, 'sales').to, ['darlington-sales@example.com'], 'the department inbox wins over the office-wide one');
+  assert.deepEqual(mail.recipientsFor('darlington', { LEAD_EMAIL_TO: 'c@example.com', LEAD_EMAIL_DARLINGTON_SALES: 'ds@example.com' }, 'lettings').to, ['c@example.com'], 'a department without its own inbox falls back to the default');
+  assert.deepEqual(mail.recipientsFor('darlington', { ...ROUTED, LEAD_EMAIL_CC: 'boss@example.com' }, 'sales'), { to: ['darlington-sales@example.com'], cc: ['boss@example.com'] });
+  assert.ok(mail.config({ SMTP_HOST: 'h', MAIL_FROM: 'web@example.com', ...ROUTES }), 'department inboxes alone are enough to switch email on');
+});
+
+test('routing: the department comes from what the visitor asked for', () => {
+  const d = (type, fields, extra) => mail.departmentFor({ type, fields, ...extra });
+  assert.equal(d('valuation', { intent: 'sell' }), 'sales');
+  assert.equal(d('valuation', { intent: 'let' }), 'lettings');
+  assert.equal(d('valuation', { intent: 'manage' }), 'lettings');
+  assert.equal(d('valuation', { intent: 'unsure' }), '');
+  assert.equal(d('valuation', { intent: 'other' }), '');
+  assert.equal(d('valuation', { intent: 'rent' }), 'lettings');
+  assert.equal(d('enquiry', { property_section: 'sales' }), 'sales');
+  assert.equal(d('enquiry', { property_section: 'lets' }), 'lettings');
+  assert.equal(d('enquiry', { property_section: 'students' }), 'lettings');
+  assert.equal(d('alert', { search: { section: 'sales' } }), 'sales');
+  assert.equal(d('alert', { search: { section: 'lets' } }), 'lettings');
+  assert.equal(d('report', { intent: 'buy' }), 'sales');
+  assert.equal(d('report', { intent: 'rent' }), 'lettings');
+  assert.equal(d('compliance_check', {}), 'lettings');
+  assert.equal(d('callback', { department: 'Sales' }), 'sales');
+  assert.equal(d('callback', { department: 'lettings' }), 'lettings');
+  assert.equal(d('callback', { department: 'sales\r\nBcc: x@example.com' }), '', 'only the two known departments are accepted');
+  assert.equal(d('callback', {}), '');
+  assert.equal(d('valuation', { intent: 'sell', department: 'lettings' }), 'lettings', 'an explicit choice beats the intent');
+  assert.equal(mail.departmentFor({ type: 'viewing_booking', department: 'sales', fields: {} }), 'sales');
+});
+
+test('routing: the office comes from the postcode, then the town', () => {
+  const o = location => mail.locateOffice({ location });
+  for (const [pc, id] of [['DL1 5NA', 'darlington'], ['dl3 7aa', 'darlington'], ['DH1 3AA', 'darlington'], ['TS1 2AA', 'darlington'], ['TS18', 'darlington'], ['SR7 8AB', 'darlington'],
+    ['NE1 4ST', 'newcastle'], ['NE61 1AA', 'newcastle'], ['SR1 1AA', 'newcastle'], ['CA1 1AA', 'carlisle'], ['CA13 0AA', 'carlisle'], ['CA10 1AA', 'penrith'], ['CA17 4AA', 'penrith'],
+    ['DL7 8AA', 'northallerton'], ['HG1 1AA', 'northallerton'], ['LA9 4AA', 'kendal'], ['LA22 9AA', 'kendal'], ['LS1 1AA', ''], ['SW1A 1AA', ''], ['', '']]) assert.equal(o(pc), id, pc);
+  for (const [town, id] of [['Darlington', 'darlington'], ['middlesbrough', 'darlington'], ['Stockton-on-Tees', 'darlington'], ['Newcastle upon Tyne', 'newcastle'], ['Gateshead', 'newcastle'], ['South Shields', 'newcastle'],
+    ['Carlisle', 'carlisle'], ['Cockermouth', 'carlisle'], ['Penrith', 'penrith'], ['Kendal', 'kendal'], ['Northallerton', 'northallerton'], ['Paris', ''], ['Stanley Road, Newcastle', 'newcastle']]) assert.equal(o(town), id, town);
+  assert.equal(mail.locateOffice({ postcode: 'CA10 2AA' }), 'penrith');
+  assert.equal(mail.locateOffice({ search: { location: 'Hexham' } }), 'newcastle');
+  assert.equal(mail.locateOffice({ location: 'Carlisle', postcode: 'DL1 5NA' }), 'darlington', 'a postcode is more exact than a town');
+  assert.equal(mail.locateOffice(undefined), '');
+});
+
+test('routing: the email says which department it is for, and viewings follow the listing type', () => {
+  assert.match(mail.formatLead(rec()).text, /Department: Sales/);
+  assert.match(mail.formatLead(rec({ fields: { name: 'A', email: 'a@example.com', intent: 'let' } })).text, /Department: Lettings/);
+  assert.ok(!/Department:/.test(mail.formatLead(rec({ fields: { name: 'A', email: 'a@example.com', intent: 'unsure' } })).text), 'unknown department is left out');
+  const viewing = section => mail.viewingRecord({
+    ref: 'MPB-AB12CD34', received: '2026-10-22T09:00:00.000Z', consent_statement: 'ok', attribution: {},
+    property: { address: '5 Park Road, Darlington', section, price: '', url: '', crm: 'veco' }, slot: { local: '2026-10-24 11:30' }, contact: { name: 'Sam', email: 'sam@example.com' }
+  }, { lat: 54.52, lng: -1.55 });
+  assert.deepEqual(mail.recipientsFor(viewing('sales').office, ROUTED, mail.departmentFor(viewing('sales'))).to, ['darlington-sales@example.com']);
+  assert.deepEqual(mail.recipientsFor(viewing('lets').office, ROUTED, mail.departmentFor(viewing('lets'))).to, ['darlington-lettings@example.com']);
+  assert.deepEqual(mail.recipientsFor(viewing('students').office, ROUTED, mail.departmentFor(viewing('students'))).to, ['darlington-lettings@example.com']);
+});
+
 const send = async (srv, over = {}, r = rec()) => {
   const { subject, text, replyTo } = mail.formatLead(r);
   const data = mail.buildMessage({ from: FROM, to: ['office@example.com'], cc: [], replyTo, subject, text });

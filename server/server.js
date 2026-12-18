@@ -18,7 +18,7 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 const { computeAvailability, londonParts } = require('./engine');
 const { adapterFor, isDemo } = require('./diary');
-const { sendLeadEmail, viewingRecord, officeId, isAddress, config: mailConfig } = require('./mail');
+const { sendLeadEmail, viewingRecord, officeId, locateOffice, isAddress, config: mailConfig } = require('./mail');
 const veco = require('./veco-crm');
 const seo = require('./seo');
 const { legacyRedirect } = require('./redirects');
@@ -329,7 +329,7 @@ async function lead(req, res) {
   }
   const demo = isDemo();
   const ref = 'MPB-' + crypto.randomBytes(4).toString('hex').toUpperCase();
-  const office = officeId(fields.office);
+  const office = officeId(fields.office) || locateOffice(fields);
   const record = {
     type, ref, received: new Date().toISOString(), demo, office, fields,
     page: str(b.page, 300), consent_statement: str(b.consent_statement, 800), attribution: cleanAttribution(b.attribution)

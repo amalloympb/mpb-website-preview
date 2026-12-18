@@ -67,6 +67,42 @@ test('a lead with no (or an unknown) office goes to the default inbox', async ()
   }
 });
 
+test('end to end: every kind of form reaches the right office and department inbox', async () => {
+  const keys = [];
+  for (const o of ['DARLINGTON', 'NEWCASTLE', 'CARLISLE', 'PENRITH']) for (const d of ['SALES', 'LETTINGS']) keys.push(`LEAD_EMAIL_${o}_${d}`);
+  const saved = Object.fromEntries(['LEAD_EMAIL_DARLINGTON', ...keys].map(k => [k, process.env[k]]));
+  delete process.env.LEAD_EMAIL_DARLINGTON;
+  for (const k of keys) process.env[k] = k.slice(11).toLowerCase().replace('_', '-') + '@example.com';
+  const via = async (over, expect, why) => {
+    const before = smtp.messages.length;
+    const { address, ...base } = valuation();
+    const r = await post({ ...base, ...over });
+    assert.equal(r.status, 200, why);
+    assert.equal(smtp.messages.length, before + 1, why);
+    assert.deepEqual(smtp.messages.at(-1).rcpt, expect, why);
+  };
+  try {
+    await via({ intent: 'sell', location: 'DL1 5NA' }, ['darlington-sales@example.com'], 'wizard: sell in Darlington');
+    await via({ intent: 'let', location: 'NE3 1AA' }, ['newcastle-lettings@example.com'], 'wizard: let in Newcastle');
+    await via({ intent: 'manage', location: 'Carlisle', source: 'landlords' }, ['carlisle-lettings@example.com'], 'landlords page, town name');
+    await via({ intent: 'sell', location: 'CA11 7AA' }, ['penrith-sales@example.com'], 'sales valuation, Penrith postcode');
+    await via({ intent: 'sell', office: 'Newcastle', location: 'DL1 5NA' }, ['newcastle-sales@example.com'], 'a named office (town page) wins');
+    await via({ lead_type: 'enquiry', property_section: 'lets', office: 'penrith', intent: undefined }, ['penrith-lettings@example.com'], 'property enquiry: a letting');
+    await via({ lead_type: 'enquiry', property_section: 'sales', office: 'carlisle', intent: undefined }, ['carlisle-sales@example.com'], 'property enquiry: a sale');
+    await via({ lead_type: 'enquiry', property_section: 'students', office: 'newcastle', intent: undefined }, ['newcastle-lettings@example.com'], 'student let');
+    await via({ lead_type: 'alert', search: { section: 'sales', location: 'Darlington' }, intent: undefined }, ['darlington-sales@example.com'], 'saved search, location from the search');
+    await via({ lead_type: 'compliance_check', location: 'Penrith', intent: undefined, source: 'landlords-compliance-check' }, ['penrith-lettings@example.com'], 'compliance check is lettings');
+    await via({ lead_type: 'callback', office: 'darlington', department: 'lettings', intent: undefined }, ['darlington-lettings@example.com'], 'callback with a chosen department');
+    await via({ lead_type: 'callback', office: 'newcastle', intent: undefined }, ['newcastle-sales@example.com', 'newcastle-lettings@example.com'], 'callback, department unknown: both inboxes of the office');
+    await via({ lead_type: 'report', intent: 'buy', tool: 'buyer' }, ['info@example.com'], 'calculator report with no place goes to the default inbox');
+    await via({ intent: 'sell', location: 'Northallerton' }, ['info@example.com'], 'an office with no mailbox goes to the default inbox');
+    await via({ intent: 'sell', location: 'London' }, ['info@example.com'], 'unknown place goes to the default inbox');
+    assert.match(smtp.messages.at(-1).text, /Department: Sales/);
+  } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+});
+
 test('every lead type from the site is accepted, including nested values', async () => {
   for (const lead_type of ['enquiry', 'callback', 'valuation', 'compliance_check', 'alert', 'report']) {
     const r = await post(valuation({ lead_type, search: { section: 'lettings', beds: 2 }, answers: { gas: 'yes', eicr: 'no' }, outstanding: ['EICR', 'Smoke alarms'] }));

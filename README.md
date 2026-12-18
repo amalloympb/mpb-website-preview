@@ -262,10 +262,19 @@ the header callback request) post JSON via `sendLead()` in `common.js` to **`POS
 server (`server/server.js`). There it is validated, written to the private log (`server/data/leads.jsonl`), and
 emailed to the right office (`server/mail.js`).
 
-- **Where the email goes.** Recipients are set only in server settings, never from the form. `LEAD_EMAIL_TO` is the
-  default inbox. `LEAD_EMAIL_DARLINGTON`, `_NEWCASTLE`, `_NORTHALLERTON`, `_CARLISLE`, `_PENRITH` and `_KENDAL`
-  override it for that office (the lead's office comes from the town page, the callback office choice, or the
-  property: Rightmove rows by branch, the rest the nearest office). `LEAD_EMAIL_CC` is copied on everything.
+- **Where the email goes.** Recipients are set only in server settings, never from the form. Each enquiry is routed by
+  **office and department** to `LEAD_EMAIL_<OFFICE>_<SALES|LETTINGS>`, e.g. `LEAD_EMAIL_DARLINGTON_SALES`,
+  `LEAD_EMAIL_PENRITH_LETTINGS` (offices: `DARLINGTON`, `NEWCASTLE`, `NORTHALLERTON`, `CARLISLE`, `PENRITH`, `KENDAL`).
+  - *Office* comes from, in order: the office the form named (town pages, the callback office choice, property
+    enquiries and viewings by the property: Rightmove rows by branch, the rest the nearest office), then the
+    postcode the visitor gave, then the town they gave (`mail.js` `locateOffice`, which follows the town pages).
+  - *Department* comes from the listing type (for sale = sales; to let and student = lettings), the valuation intent
+    (sell = sales; let or manage = lettings), the calculator (buying = sales; renting = lettings), the landlord
+    compliance check (lettings), or the callback form's "sales or lettings" choice.
+  - If the department is not known, the enquiry goes to **both** of that office's inboxes. If the office is not known
+    or has no inbox set (Northallerton and Kendal have none yet), it goes to `LEAD_EMAIL_TO`. The office-wide
+    `LEAD_EMAIL_<OFFICE>` still works as a fallback for an office without department inboxes. `LEAD_EMAIL_CC` is
+    copied on everything. The email says which office and department it is for.
   **Reply** in the mail client goes to the visitor. Nothing is guessed: with no inbox set, nothing is sent.
 - **Mail settings.** Two ways to send. **Azure Communication Services email** (no password to manage, and it keeps
   working when Microsoft turns off basic SMTP sign-in): set `ACS_CONNECTION_STRING` (the resource's connection
