@@ -222,6 +222,21 @@ test('if email fails the lead is still kept in the log', async () => {
   } finally { process.env.SMTP_PORT = port; }
 });
 
+test('a tenant notice that could not be emailed is logged but reported as not sent', async () => {
+  const port = process.env.SMTP_PORT;
+  process.env.SMTP_PORT = '1';
+  try {
+    const lines = logged().length;
+    const r = await post(valuation({
+      lead_type: 'tenant_notice', address: undefined, intent: undefined, property_address: '9 Elm Road, Darlington',
+      tenancy_end_date: new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10), confirm_notice: true
+    }));
+    assert.equal(r.status, 502);
+    assert.equal((await r.json()).error, 'not_delivered');
+    assert.equal(logged().length, lines + 1);
+  } finally { process.env.SMTP_PORT = port; }
+});
+
 test('with no email configured the lead is only logged', async () => {
   const saved = process.env.SMTP_HOST;
   delete process.env.SMTP_HOST;

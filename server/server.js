@@ -348,6 +348,8 @@ async function lead(req, res) {
   if (!emailOk) console.error('lead email cap reached: logging only');
   const channels = await deliver(record, record, { email: emailOk, crm: veco.fromLead(record) });
   if (!channels.length) return json(res, 502, { error: 'not_stored' });
+  // A tenant who thinks they have given notice when nobody was told is worse than an error, so a notice only counts as sent once it was emailed.
+  if (type === 'tenant_notice' && !demo && !channels.includes('email')) return json(res, 502, { error: 'not_delivered' });
   json(res, 200, { ok: true, ref, demo, channels });
 }
 
