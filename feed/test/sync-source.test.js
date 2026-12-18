@@ -48,6 +48,46 @@ test('listings are read from the configured source but keep public links', async
   }));
 });
 
+test('FEED_SOURCE_IP must be an address, and only the source site\'s own pages are pinned to it', async () => {
+  assert.equal(sync.sourceIp(''), '');
+  assert.equal(sync.sourceIp(undefined), '');
+  assert.equal(sync.sourceIp(' 91.103.191.151 '), '91.103.191.151');
+  assert.equal(sync.sourceIp('2001:db8::1'), '2001:db8::1');
+  assert.throws(() => sync.sourceIp('old.mypropertybox.co.uk'), /FEED_SOURCE_IP/);
+  assert.throws(() => sync.sourceIp('91.103.191'), /FEED_SOURCE_IP/);
+
+  const https = require('node:https');
+  const { EventEmitter } = require('node:events');
+  const realRequest = https.request, realFetch = global.fetch, calls = [];
+  https.request = (url, opts, cb) => {
+    const req = new EventEmitter();
+    req.end = () => setImmediate(() => {
+      const res = new EventEmitter();
+      res.statusCode = 200; res.headers = {}; res.resume = () => {};
+      cb(res);
+      res.emit('data', Buffer.from('<p>old site pa')); res.emit('data', Buffer.from('ge</p>')); res.emit('end');
+    });
+    req.destroy = e => req.emit('error', e);
+    calls.push({ host: new URL(url).hostname, address: (() => { let a; opts.lookup('www.mypropertybox.co.uk', {}, (e, ip) => { a = ip; }); return a; })() });
+    return req;
+  };
+  const fetched = [];
+  global.fetch = async url => { fetched.push(String(url)); return { ok: true, status: 200, text: async () => 'plain fetch' }; };
+  const had = process.env.FEED_SOURCE_IP, hadUrl = process.env.FEED_SOURCE_URL;
+  process.env.FEED_SOURCE_IP = '91.103.191.151'; process.env.FEED_SOURCE_URL = 'https://www.mypropertybox.co.uk';
+  try {
+    const { get } = sync;
+    assert.equal(await get('https://www.mypropertybox.co.uk/results-gallery.php?section=sales'), '<p>old site page</p>');
+    assert.deepEqual(calls, [{ host: 'www.mypropertybox.co.uk', address: '91.103.191.151' }]);
+    assert.equal(await get('https://media2.jupix.co.uk/x.html'), 'plain fetch');
+    assert.deepEqual(fetched, ['https://media2.jupix.co.uk/x.html']);
+  } finally {
+    https.request = realRequest; global.fetch = realFetch;
+    if (had === undefined) delete process.env.FEED_SOURCE_IP; else process.env.FEED_SOURCE_IP = had;
+    if (hadUrl === undefined) delete process.env.FEED_SOURCE_URL; else process.env.FEED_SOURCE_URL = hadUrl;
+  }
+});
+
 test('cached listing details are refetched when changed, expired, forced, or never cached, and reused otherwise', () => {
   const HOUR = 3600000, now = Date.UTC(2026, 10, 27, 12);
   const l = { id: 'rm-1' };

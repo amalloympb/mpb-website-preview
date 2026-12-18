@@ -323,6 +323,7 @@ nothing and sets no cookies.
 | `ALLOW_INDEXING` / `SITE_URL` | `1` / `https://www.mypropertybox.co.uk` | Turns on search indexing, `robots.txt`, the sitemap and the canonical-host redirect |
 | `GTM_ID` | `GTM-53J2272` | Loads Google Tag Manager on every page and shows the cookie banner. Unset = no tracking and no banner. Anything that is not a `GTM-XXXX` id is ignored |
 | `FEED_SOURCE_URL` | `https://old.mypropertybox.co.uk` | Where the listings feed reads the old website from. Needed after the domain switch, or the feed reads this site and goes blank. The sync refuses to publish if the address is not the old site |
+| `FEED_SOURCE_IP` | `91.103.191.151` | Optional. Connects to the old server by IP address while the request, `Host` header and certificate name stay the source's own (so `FEED_SOURCE_URL` can stay `https://www.mypropertybox.co.uk`). A bridge for when the old server has no name of its own. Remove it once listings come from the CRM |
 
 The server prints a warning at start-up when `ALLOW_INDEXING` is on and `GTM_ID` is missing, or the
 feed would read the live domain itself. The browser reads these through `/site-config.js`, which the server builds from

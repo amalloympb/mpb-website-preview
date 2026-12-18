@@ -17,8 +17,8 @@ function goLiveWarnings(env = process.env) {
   const site = origin(env.SITE_URL || 'https://www.mypropertybox.co.uk');
   if (!gtmId(env)) out.push('GTM_ID is not set (or is not a GTM-XXXX id), so Google Tag Manager and the cookie banner are off and nothing is being measured.');
   const source = origin(env.FEED_SOURCE_URL || '') || (env.FEED_SOURCE_URL ? '' : 'https://www.mypropertybox.co.uk');
-  if (env.FEED_REFRESH_MINUTES && source && source === site) {
-    out.push(`The property feed refresh reads ${source}, which is this site. Set FEED_SOURCE_URL to the old site (for example https://old.mypropertybox.co.uk) or the listings will go blank.`);
+  if (env.FEED_REFRESH_MINUTES && source && source === site && !String(env.FEED_SOURCE_IP || '').trim()) {
+    out.push(`The property feed refresh reads ${source}, which is this site. Set FEED_SOURCE_URL to the old site (for example https://old.mypropertybox.co.uk), or FEED_SOURCE_IP to the old server's address, or the listings will go blank.`);
   }
   return out;
 }

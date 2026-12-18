@@ -96,5 +96,6 @@ test('go-live warnings catch a feed that would read the site itself', () => {
   assert.match(goLiveWarnings({ ...ready, FEED_REFRESH_MINUTES: '30' }).join('\n'), /FEED_SOURCE_URL/);
   assert.match(goLiveWarnings({ ...ready, FEED_REFRESH_MINUTES: '30', FEED_SOURCE_URL: 'https://www.mypropertybox.co.uk/' }).join('\n'), /FEED_SOURCE_URL/);
   assert.deepEqual(goLiveWarnings({ ...ready, FEED_REFRESH_MINUTES: '30', FEED_SOURCE_URL: 'https://old.mypropertybox.co.uk' }), []);
+  assert.deepEqual(goLiveWarnings({ ...ready, FEED_REFRESH_MINUTES: '30', FEED_SOURCE_URL: 'https://www.mypropertybox.co.uk', FEED_SOURCE_IP: '91.103.191.151' }), []);
   assert.deepEqual(goLiveWarnings(ready), []);
 });

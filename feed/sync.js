@@ -35,6 +35,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const https = require('https');
+const net = require('net');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'data');
@@ -50,6 +52,15 @@ function sourceBase(raw = process.env.FEED_SOURCE_URL) {
   try { u = new URL(String(raw).trim()); } catch (e) { u = null; }
   if (!u || !/^https?:$/.test(u.protocol)) throw new Error(`FEED_SOURCE_URL must be a web address such as https://old.mypropertybox.co.uk (got "${raw}")`);
   return u.origin;
+}
+// Optional: FEED_SOURCE_IP connects to the old site's server by address while the request, the Host header and the TLS
+// certificate name stay the source's own (for example www.mypropertybox.co.uk). It keeps the feed running while that name
+// points at this site and the old server has no other name. Only the source's own https pages are pinned.
+function sourceIp(raw = process.env.FEED_SOURCE_IP) {
+  const v = String(raw || '').trim();
+  if (!v) return '';
+  if (!net.isIP(v)) throw new Error(`FEED_SOURCE_IP must be an IP address such as 91.103.191.151 (got "${raw}")`);
+  return v;
 }
 const SECTIONS = ['sales', 'lets', 'students'];
 const UA = 'MyPropertyBox-FeedSync/1.0 (own-site data sync)';
@@ -101,9 +112,42 @@ const tidy = s => fixMojibake(s)
   .replace(/\s*\|\s*/g, ' \u00b7 ');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+const MAX_PAGE_BYTES = 8e6;
+function getPinned(url, ip, hops = 0) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    const family = net.isIP(ip);
+    const req = https.request(u, {
+      headers: { 'User-Agent': UA, Accept: 'text/html' },
+      timeout: 30000,
+      lookup: (host, opts, cb) => (opts && opts.all ? cb(null, [{ address: ip, family }]) : cb(null, ip, family)),
+    }, res => {
+      const status = res.statusCode;
+      if (status >= 300 && status < 400 && res.headers.location && hops < 3) {
+        res.resume();
+        const next = new URL(res.headers.location, u);
+        if (next.protocol !== 'https:' || next.hostname !== u.hostname) return reject(new Error(`HTTP ${status} to ${next.origin}`));
+        return getPinned(next.href, ip, hops + 1).then(resolve, reject);
+      }
+      if (status < 200 || status >= 300) { res.resume(); return reject(new Error('HTTP ' + status)); }
+      const chunks = [];
+      let size = 0;
+      res.on('data', c => { size += c.length; if (size > MAX_PAGE_BYTES) req.destroy(new Error('response too large')); else chunks.push(c); });
+      res.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+      res.on('error', reject);
+    });
+    req.on('timeout', () => req.destroy(new Error('timed out')));
+    req.on('error', reject);
+    req.end();
+  });
+}
+
 async function get(url, tries = 3) {
+  const ip = sourceIp();
+  const pinned = ip && new URL(url).protocol === 'https:' && new URL(url).origin === sourceBase();
   for (let i = 1; i <= tries; i++) {
     try {
+      if (pinned) return await getPinned(url, ip);
       const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'text/html' }, signal: AbortSignal.timeout(30000) });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return await res.text();
@@ -229,7 +273,7 @@ function parseCards(html, section) {
 // If the source has been switched to this site (or is down behind a placeholder page) the parser would find nothing and
 // publish an empty feed, so stop instead and keep the last good one.
 function assertOldSitePage(html, base) {
-  if (!/results-(?:gallery|map)\.php/.test(html)) throw new Error(`${base} does not look like the old website's property results. If www.mypropertybox.co.uk now points at this site, set FEED_SOURCE_URL to the old site's address; nothing was published`);
+  if (!/results-(?:gallery|map)\.php/.test(html)) throw new Error(`${base} does not look like the old website's property results. If www.mypropertybox.co.uk now points at this site, set FEED_SOURCE_URL to the old site's address (or FEED_SOURCE_IP to the old server's IP address); nothing was published`);
 }
 
 const detailUrl = (base, l) => `${base}/property-details.php?section=${l.section}&id=${encodeURIComponent(l.id)}`;
@@ -394,7 +438,7 @@ function readPrevious() {
 }
 
 const helpers = { UA, sleep, pool, decode, text, tidy, parseAddress, parsePrice, parseType, categoryOf, nearestHub, canonTour, TOUR_HOSTS, EPC_HOSTS };
-module.exports = { ...helpers, mergeSources, mergeStudents, inferType, sourceBase, assertOldSitePage, detailUrl, ADAPTERS, needsDetail, detailMaxAgeMs, wantsFull };
+module.exports = { ...helpers, mergeSources, mergeStudents, inferType, sourceBase, sourceIp, get, assertOldSitePage, detailUrl, ADAPTERS, needsDetail, detailMaxAgeMs, wantsFull };
 
 // ---------- main ----------
 async function main() {
