@@ -275,6 +275,11 @@ emailed to the right office (`server/mail.js`).
     or has no inbox set (Northallerton and Kendal have none yet), it goes to `LEAD_EMAIL_TO`. The office-wide
     `LEAD_EMAIL_<OFFICE>` still works as a fallback for an office without department inboxes. `LEAD_EMAIL_CC` is
     copied on everything. The email says which office and department it is for.
+   - **Tenant notices** (the "Giving notice" form on the tenants page) go to `LEAD_EMAIL_TENANT_NOTICE` from every
+     office. If that is not set they go to the tenant's office lettings inbox. A notice is refused unless it has a
+     name, email, address, a leaving date within two years and the tick confirming notice. It is not copied into Veco.
+     The email asks staff to check the sender against the tenancy records and to reply to acknowledge it: the site
+     does not email the tenant, who sees a reference and a printable summary on screen.
   **Reply** in the mail client goes to the visitor. Nothing is guessed: with no inbox set, nothing is sent.
 - **Mail settings.** Two ways to send. **Azure Communication Services email** (no password to manage, and it keeps
   working when Microsoft turns off basic SMTP sign-in): set `ACS_CONNECTION_STRING` (the resource's connection

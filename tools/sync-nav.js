@@ -19,6 +19,7 @@ const MENU = [
   { id: 'let', label: 'Let', href: 'let', sub: [
     ['let', 'Let your property', 'Free appraisal and lettings service'],
     ['tenants', 'Tenants', 'Find a home to rent'],
+    ['tenants#give-notice', 'Giving notice', 'End your tenancy online'],
     ['student', 'Student lets', 'Student homes and landlord appraisals'],
     ['properties?section=lets', 'Properties to let', 'Search homes available now']
   ] },
@@ -34,7 +35,7 @@ const MENU = [
 // The footer link columns (the contact column and the legal line are page text, not generated here).
 const FOOTER = [
   ['Properties', [['properties?section=sales', 'For sale'], ['properties?section=lets', 'To let'], ['properties?section=students', 'Student properties'], ['areas', 'Areas we cover']]],
-  ['Services', [['sell', 'Sell'], ['vendors', 'Vendor guide'], ['let', 'Let'], ['landlords', 'Landlord services'], ['hmo', 'HMO landlords'], ['student', 'Student lets'], ['tenants', 'Tenants'], ['/#tools', 'Free calculators']]],
+  ['Services', [['sell', 'Sell'], ['vendors', 'Vendor guide'], ['let', 'Let'], ['landlords', 'Landlord services'], ['hmo', 'HMO landlords'], ['student', 'Student lets'], ['tenants', 'Tenants'], ['tenants#give-notice', 'Giving notice'], ['/#tools', 'Free calculators']]],
   ['Company', [['about', 'About'], ['careers', 'Careers'], ['contact', 'Contact']]]
 ];
 const LEGAL = [['privacy', 'Privacy policy'], ['cookies', 'Cookies'], ['terms', 'Terms'], ['complaints', 'Complaints']];

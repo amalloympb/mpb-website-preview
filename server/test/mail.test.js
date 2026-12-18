@@ -138,6 +138,30 @@ test('routing: the email says which department it is for, and viewings follow th
   assert.deepEqual(mail.recipientsFor(viewing('students').office, ROUTED, mail.departmentFor(viewing('students'))).to, ['darlington-lettings@example.com']);
 });
 
+test('tenant notices go to the tenancy inbox, wherever the tenant lives', () => {
+  const env = { ...ROUTED, LEAD_EMAIL_TENANT_NOTICE: 'tm@example.com', LEAD_EMAIL_CC: 'boss@example.com' };
+  for (const o of ['darlington', 'penrith', 'northallerton', '']) assert.deepEqual(mail.recipientsFor(o, env, 'lettings', 'tenant_notice'), { to: ['tm@example.com'], cc: ['boss@example.com'] }, o || 'no office');
+  assert.deepEqual(mail.recipientsFor('darlington', env, 'lettings', 'valuation').to, ['darlington-lettings@example.com'], 'other forms are unaffected');
+  assert.deepEqual(mail.recipientsFor('carlisle', ROUTED, 'lettings', 'tenant_notice').to, ['carlisle-lettings@example.com'], 'without the setting it goes to the office lettings inbox');
+  assert.deepEqual(mail.recipientsFor('', ROUTED, 'lettings', 'tenant_notice').to, ['communications@example.com']);
+  assert.equal(mail.departmentFor({ type: 'tenant_notice', fields: {} }), 'lettings');
+  assert.ok(mail.config({ SMTP_HOST: 'h', MAIL_FROM: 'web@example.com', LEAD_EMAIL_TENANT_NOTICE: 'tm@example.com' }), 'the tenancy inbox alone is enough to switch email on');
+});
+
+test('tenant notices: the email is clearly a notice, with the date and a prompt to check the sender', () => {
+  const m = mail.formatLead(rec({
+    type: 'tenant_notice',
+    fields: { name: 'Pat Tenant', email: 'pat@example.com', phone: '07700 900123', property_address: '9 Elm Road', postcode: 'DL1 5NA', tenancy_end_date: '2027-03-31', confirm_notice: true, other_tenants: 'Sam Tenant' }
+  }));
+  assert.match(m.subject, /^Tenant notice to end tenancy: 9 Elm Road - Pat Tenant$/);
+  assert.equal(m.replyTo, 'pat@example.com');
+  assert.match(m.text, /Intended leaving date: 2027-03-31/);
+  assert.match(m.text, /Confirmed notice to end tenancy: Yes/);
+  assert.match(m.text, /Other tenants on the tenancy: Sam Tenant/);
+  assert.match(m.text, /check the sender against the tenancy records/i);
+  assert.ok(m.text.indexOf('Intended leaving date') < m.text.indexOf('Other tenants'), 'the date comes before the extras');
+});
+
 const send = async (srv, over = {}, r = rec()) => {
   const { subject, text, replyTo } = mail.formatLead(r);
   const data = mail.buildMessage({ from: FROM, to: ['office@example.com'], cc: [], replyTo, subject, text });

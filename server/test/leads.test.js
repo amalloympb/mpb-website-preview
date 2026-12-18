@@ -144,6 +144,49 @@ test('phone-only leads are accepted', async () => {
   assert.equal(smtp.messages.at(-1).headers['reply-to'], undefined);
 });
 
+test('tenant notices: emailed to the tenancy inbox, and refused unless complete and confirmed', async () => {
+  const days = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const notice = (over = {}) => valuation({
+    lead_type: 'tenant_notice', source: 'tenant-notice', address: undefined, intent: undefined, phone: '07700 900123', office: undefined,
+    property_address: '9 Elm Road, Darlington', postcode: 'DL1 5NA', tenancy_end_date: days(60), confirm_notice: true, ...over
+  });
+  const saved = process.env.LEAD_EMAIL_TENANT_NOTICE;
+  process.env.LEAD_EMAIL_TENANT_NOTICE = 'tm@example.com';
+  try {
+    const before = smtp.messages.length;
+    const r = await post(notice());
+    assert.equal(r.status, 200);
+    assert.equal(smtp.messages.length, before + 1);
+    const m = smtp.messages.at(-1);
+    assert.deepEqual(m.rcpt, ['tm@example.com']);
+    assert.match(m.headers.subject[0], /Tenant notice to end tenancy: 9 Elm Road, Darlington - Jo Bloggs/);
+    assert.match(m.text, /Intended leaving date: /);
+    assert.equal(logged().at(-1).fields.confirm_notice, true);
+
+    const bad = async (over, field) => {
+      const n = smtp.messages.length, lines = logged().length;
+      const res = await post(notice(over));
+      assert.equal(res.status, 422, field);
+      assert.equal((await res.json()).field, field);
+      assert.equal(smtp.messages.length, n, field);
+      assert.equal(logged().length, lines, field);
+    };
+    await bad({ confirm_notice: undefined }, 'confirm_notice');
+    await bad({ confirm_notice: false }, 'confirm_notice');
+    await bad({ confirm_notice: 'yes' }, 'confirm_notice');
+    await bad({ tenancy_end_date: undefined }, 'tenancy_end_date');
+    await bad({ tenancy_end_date: days(0) }, 'tenancy_end_date');
+    await bad({ tenancy_end_date: days(-5) }, 'tenancy_end_date');
+    await bad({ tenancy_end_date: days(800) }, 'tenancy_end_date');
+    await bad({ tenancy_end_date: '31/03/2027' }, 'tenancy_end_date');
+    await bad({ tenancy_end_date: '2027-02-30' }, 'tenancy_end_date');
+    await bad({ property_address: '' }, 'property_address');
+    await bad({ name: '' }, 'name');
+    await bad({ email: undefined }, 'email');
+    await bad({ consent: false }, 'consent');
+  } finally { if (saved === undefined) delete process.env.LEAD_EMAIL_TENANT_NOTICE; else process.env.LEAD_EMAIL_TENANT_NOTICE = saved; }
+});
+
 test('oversized requests are refused', async () => {
   const r = await post(valuation({ message: 'x'.repeat(40000) }));
   assert.equal(r.status, 413);

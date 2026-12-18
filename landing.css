@@ -27,6 +27,23 @@
 .lp-card .ck+.ck{margin-top:0}
 .lp-card.wz .wz-done h3{font-size:clamp(1.7rem,2.4vw,2.2rem)}
 
+/* TENANT NOTICE (tenants page) */
+.nt-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(36px,5vw,72px);align-items:start}
+.nt-copy{position:sticky;top:120px}
+.nt-copy .steps{margin-top:8px}
+.nt-copy .steps li{padding:18px 0}
+.nt-copy .lp-tier-note{margin-top:22px}
+.nt-copy .lp-tier-note a{color:var(--acc-t);border-bottom:1px solid currentColor}
+.nt-form.wz{box-shadow:var(--shadow)}
+.nt-form .inp.ta{align-items:flex-start}
+.nt-form .inp textarea{flex:1;min-width:0;width:100%;min-height:84px;padding:13px 0;border:0;outline:0;resize:vertical;background:transparent;color:var(--text);font:400 1rem/1.5 Roboto,sans-serif}
+.nt-form .ck-t a{color:var(--acc-t);border-bottom:1px solid currentColor}
+.nt-form .ck+.ck{margin-top:0}
+.nt-form .wz-err:empty{display:none}
+.nt-sum{display:grid;grid-template-columns:auto 1fr;gap:10px 22px;max-width:440px;margin:26px auto 0;padding:20px 24px;text-align:left;font-size:.92rem;background:var(--soft);border:1px solid var(--line)}
+.nt-sum dt{font-size:.7rem;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+.nt-sum dd{margin:0;color:var(--head);overflow-wrap:anywhere}
+
 /* TRUST STRIP (uses .trust / .stats-grid from styles.css) */
 .lp-trust-strip .stats-grid{padding-top:54px;padding-bottom:50px}
 
@@ -217,6 +234,8 @@ html[data-theme=dark] .vg-body .vg-tip{background:rgba(145,209,185,.1)}
   .lp-process,.lp-faq-wrap,.lp-split,.lp-auction{grid-template-columns:1fr}
   .lp-faq-wrap .sec-head{position:static;margin-bottom:34px}
   .lp-magnet{grid-template-columns:1fr}
+  .nt-grid{grid-template-columns:1fr}
+  .nt-copy{position:static}
 }
 @media(max-width:720px){
   .lp-hero .hero-inner{padding-top:118px;padding-bottom:56px}
@@ -245,4 +264,13 @@ html[data-theme=dark] .vg-body .vg-tip{background:rgba(145,209,185,.1)}
   .lp-areas button{padding:13px 16px}
   .lp-faq details p{padding-right:0}
   .lp-mini img{height:34px}
+  .nt-sum{grid-template-columns:1fr;gap:2px;padding:16px 18px}
+  .nt-sum dd{margin-bottom:10px}
+}
+
+@media print{
+  body.print-notice .nav,body.print-notice .footer,body.print-notice .fab,body.print-notice .progress,body.print-notice .toast,body.print-notice .lp-hero,body.print-notice main>section:not(#give-notice),body.print-notice .nt-copy,body.print-notice .wz-done .row,body.print-notice .wz-preview{display:none!important}
+  body.print-notice .nt-grid{display:block}
+  body.print-notice .nt-form.wz{box-shadow:none;border:0;padding:0}
+  body.print-notice .reveal{opacity:1;transform:none}
 }

@@ -135,11 +135,12 @@ const sendLead = async (type, data) => {
   if (!LEAD.endpoint && [404, 405, 501].includes(res.status)) { noLeadApi = true; return preview(); }
   if (!res.ok) throw new Error('Lead endpoint responded ' + res.status);
   const out = await res.json().catch(() => ({}));
-  return { preview: !!out.demo };
+  return { preview: !!out.demo, ref: typeof out.ref === 'string' ? out.ref : '' };
 };
 
 const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 const isUkPhone = v => /^(?:\+?44|0)\d{9,10}$/.test(v.replace(/\(0\)/, '').replace(/[\s()-]/g, ''));
+const isPostcode = v => /^[A-Za-z]{1,2}\d[A-Za-z\d]?\s*\d[A-Za-z]{2}$/.test(v.trim());
 const GROUPS = '.wz-opts, .chips, .ck';
 
 // Validates the visible fields in `scope`; marks them aria-invalid and returns the first problem
@@ -164,7 +165,8 @@ const validate = scope => {
     if (!v) { if (el.required) fail(el, el.dataset.msg); return; }
     if (el.dataset.v === 'email' && !isEmail(v)) fail(el, 'Please enter a valid email address.');
     else if (/^phone/.test(el.dataset.v || '') && !isUkPhone(v)) fail(el, 'Please enter a valid UK phone number.');
-    else if (el.type === 'date' && ((el.min && v < el.min) || (el.max && v > el.max) || !/^\d{4}-\d{2}-\d{2}$/.test(v))) fail(el, 'Please choose a day from tomorrow, within the next 90 days.');
+    else if (el.dataset.v === 'postcode' && !isPostcode(v)) fail(el, 'Please enter a valid UK postcode, like DL1 5NA.');
+    else if (el.type === 'date' && ((el.min && v < el.min) || (el.max && v > el.max) || !/^\d{4}-\d{2}-\d{2}$/.test(v))) fail(el, el.dataset.rangeMsg || 'Please choose a day from tomorrow, within the next 90 days.');
   });
   return first;
 };

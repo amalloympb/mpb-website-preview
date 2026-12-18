@@ -227,20 +227,22 @@ async function booking(req, res) {
 }
 
 // ---- Leads: every enquiry, valuation and callback form posts here ----
-const LEAD_TYPES = new Set(['enquiry', 'callback', 'valuation', 'compliance_check', 'alert', 'report']);
+const LEAD_TYPES = new Set(['enquiry', 'callback', 'valuation', 'compliance_check', 'alert', 'report', 'tenant_notice']);
 const KEY_RE = /^[A-Za-z0-9_]{1,40}$/;
 const validKey = k => KEY_RE.test(k) && !RESERVED_KEYS.has(k);
 
-// Tomorrow to 90 days ahead, by the UK calendar.
-function appraisalDateOk(s) {
+// A real calendar date (YYYY-MM-DD) that is `min` to `max` days ahead by the UK calendar.
+function dateInRange(s, min, max) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof s === 'string' ? s : '');
   if (!m) return false;
   const t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
   if (new Date(t).getUTCDate() !== +m[3]) return false;
   const p = londonParts(Date.now());
   const days = Math.round((t - Date.UTC(p.year, p.month - 1, p.day)) / 86400000);
-  return days >= 1 && days <= 90;
+  return days >= min && days <= max;
 }
+// Tomorrow to 90 days ahead.
+const appraisalDateOk = s => dateInRange(s, 1, 90);
 
 // Keeps strings, numbers, booleans and small arrays/objects of those; everything is size-capped.
 function cleanValue(v, depth = 0) {
@@ -319,7 +321,14 @@ async function lead(req, res) {
   if (phone && !/^[0-9+()\s-]{7,20}$/.test(phone)) return json(res, 422, { error: 'invalid', field: 'phone' });
   if (!email && !phone) return json(res, 422, { error: 'invalid', field: 'email' });
   if (fields.consent !== true) return json(res, 422, { error: 'invalid', field: 'consent' });
-
+  if (type === 'tenant_notice') {
+    // A notice must say who, which home and when it ends, and be confirmed: anything less is refused rather than guessed at.
+    if (!fields.name) return json(res, 422, { error: 'invalid', field: 'name' });
+    if (!email) return json(res, 422, { error: 'invalid', field: 'email' });
+    if (!fields.property_address) return json(res, 422, { error: 'invalid', field: 'property_address' });
+    if (!dateInRange(fields.tenancy_end_date, 1, 730)) return json(res, 422, { error: 'invalid', field: 'tenancy_end_date' });
+    if (fields.confirm_notice !== true) return json(res, 422, { error: 'invalid', field: 'confirm_notice' });
+  }
   // A preferred appraisal day is optional. One that is malformed or out of range is dropped rather than refused, so a
   // visitor is never turned away over it: the team simply arranges the appraisal by phone.
   if (type !== 'valuation') { delete fields.appraisal_date; delete fields.appraisal_time; }

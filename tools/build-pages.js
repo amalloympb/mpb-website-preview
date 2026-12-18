@@ -151,7 +151,7 @@ ${SPRITE}
 ${HEADER}
 `;
 
-const tail = (fab, withAddress = false) => `
+const tail = (fab, withAddress = false, extraScript = '') => `
 <a class="fab" id="fab" href="${fab}"><svg class="ic"><use href="#i-bolt"/></svg> Free valuation</a>
 
 ${FOOTER}
@@ -162,7 +162,7 @@ ${FOOTER}
 <script src="consent.js"></script>
 <script src="common.js"></script>
 <script src="listing.js"></script>
-<script src="town.js"></script>${withAddress ? '\n<script src="address.js"></script>' : ''}
+<script src="town.js"></script>${withAddress ? '\n<script src="address.js"></script>' : ''}${extraScript ? `\n<script src="${extraScript}"></script>` : ''}
 </body>
 </html>
 `;
@@ -491,7 +491,7 @@ ${c.live || ''}${c.info ? `
       <p class="lp-tier-note">${esc(c.info.note)}</p>` : ''}
     </div>
   </section>
-` : ''}${c.magnet ? `
+` : ''}${c.mid || ''}${c.magnet ? `
   <section class="section alt" aria-label="${esc(c.magnet.kicker)}">
     <div class="wrap">
       <div class="lp-magnet">
@@ -538,13 +538,72 @@ ${c.live || ''}${c.info ? `
 
 ${ctaBand(c.cta.h2, c.cta.p, c.cta.primary, c.cta.second)}
 </main>
-` + tail(toForm, !!c.form && c.file !== 'contact.html');
+` + tail(toForm, !!c.form && c.file !== 'contact.html', c.script);
   // Pages without a form send the header and floating buttons to the homepage valuation form
   return c.form ? html : html.replace(/href="#get-started"/g, 'href="/#valuation"');
 };
 
 const CALL_US = '<button type="button" data-call>Call your local office</button>';
 const hiddenIntent = v => `<input type="hidden" name="intent" value="${v}">`;
+
+// Tenants giving notice. The form is handled by notice.js and posts a tenant_notice lead, which the server emails to the tenancy inbox.
+const noticeSection = () => `
+  <section class="section tn-quiet" id="give-notice" aria-labelledby="notice-title">
+    <div class="wrap nt-grid">
+      <div class="nt-copy">
+        <header class="sec-head">
+          <p class="kicker">Already renting with us?</p>
+          <h2 id="notice-title">Giving <em>notice.</em></h2>
+          <p class="sub">Moving on? Tell us in writing here and your notice goes straight to our tenancy management team.</p>
+        </header>
+        <ol class="steps">
+          <li><span class="n">01</span><h3>Check your tenancy</h3><p>Your tenancy agreement explains how much notice to give and how it must be given. Not sure? Call your local office first.</p></li>
+          <li><span class="n">02</span><h3>Send your notice</h3><p>Fill in your address and the date you plan to leave.</p></li>
+          <li><span class="n">03</span><h3>We take it from there</h3><p>The team will be in touch to acknowledge your notice and arrange your check-out.</p></li>
+        </ol>
+        <p class="lp-tier-note">General information, not legal advice. The rules depend on your tenancy, so check your agreement, and if it asks for notice to be given in another way, do that as well. <a href="contact#offices">Find your local office</a>.</p>
+      </div>
+      <form class="wz lp-card nt-form" id="notice-form" data-source="tenant-notice" novalidate aria-label="Give notice to end your tenancy">
+        <div class="wz-pane">
+          <h3 tabindex="-1">Give notice to end your tenancy</h3>
+          <p class="wz-sub">Takes about two minutes. Fields marked optional can be left blank.</p>
+          <div class="fgrid">
+            <label class="fld full"><span class="lbl">Full name</span><span class="inp"><input type="text" name="name" autocomplete="name" required data-msg="Please enter your name."></span></label>
+            <label class="fld"><span class="lbl">Email</span><span class="inp"><input type="email" name="email" autocomplete="email" inputmode="email" required data-v="email" data-msg="Please enter your email address."></span></label>
+            <label class="fld"><span class="lbl">Phone</span><span class="inp"><input type="tel" name="phone" autocomplete="tel" inputmode="tel" required data-v="phone" data-msg="Please enter a phone number so the team can arrange your check-out."></span></label>
+            <label class="fld full"><span class="lbl">Address you are leaving</span><span class="inp"><input type="text" name="property_address" autocomplete="street-address" required data-msg="Please enter the address of the property you rent."></span></label>
+            <label class="fld"><span class="lbl">Postcode</span><span class="inp"><input type="text" name="postcode" autocomplete="postal-code" placeholder="e.g. DL1 5NA" required data-v="postcode" data-msg="Please enter the postcode of the property."></span></label>
+            <label class="fld"><span class="lbl">Date you will leave</span><span class="inp"><input type="date" name="tenancy_end_date" data-notice-date required data-msg="Please choose the date you plan to leave." data-range-msg="Please choose a leaving date from tomorrow, within the next two years."></span></label>
+            <label class="fld full"><span class="lbl">Other tenants on the tenancy <small>(optional)</small></span><span class="inp"><input type="text" name="other_tenants" autocomplete="off" placeholder="Anyone else on the agreement"></span></label>
+            <label class="fld full"><span class="lbl">Forwarding address <small>(optional)</small></span><span class="inp"><input type="text" name="forwarding_address" autocomplete="off" placeholder="Where we can reach you"></span></label>
+            <label class="fld full"><span class="lbl">Anything else we should know? <small>(optional)</small></span><span class="inp ta"><textarea name="message" rows="3" maxlength="600"></textarea></span></label>
+          </div>
+          <label class="ck"><input type="checkbox" name="confirm_notice" value="yes" required data-msg="Please tick the box to confirm you are giving notice."><span class="box"><svg class="ic"><use href="#i-check"/></svg></span><span class="ck-t"><small>I confirm I am giving notice to end my tenancy at the address above, on the date I have entered.</small></span></label>
+          <label class="ck"><input type="checkbox" name="consent" value="yes" required data-msg="Please tick the box to agree to us using your details."><span class="box"><svg class="ic"><use href="#i-check"/></svg></span><span class="ck-t"><small>I agree to My Property Box using my details to deal with my notice. They will be used as set out in the <a href="privacy" target="_blank" rel="noopener">Privacy Policy</a>.</small></span></label>
+          <input type="text" name="company_website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        </div>
+
+        <p class="wz-err" data-err role="alert"></p>
+        <div class="wz-nav">
+          <button type="submit" class="btn btn-navy" data-next><span data-next-txt>Send my notice</span><svg class="ic"><use href="#i-arrow"/></svg></button>
+        </div>
+        <p class="lp-trust"><svg class="ic"><use href="#i-shield"/></svg> Goes to our tenancy management team &middot; Your details stay private</p>
+
+        <div class="wz-done" data-done tabindex="-1" hidden>
+          <span class="done-ic"><svg class="ic"><use href="#i-check"/></svg></span>
+          <h3 data-done-title>Notice sent</h3>
+          <p data-done-msg></p>
+          <p class="wz-preview" data-preview hidden>Preview mode: no lead destination is connected yet, so this notice was not sent.</p>
+          <dl class="nt-sum" data-summary></dl>
+          <div class="row">
+            <button type="button" class="btn btn-navy" data-print>Print a copy</button>
+            <a class="btn btn-line" href="contact#offices">Contact your office</a>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+`;
 
 const officeCards = () => OFFICES.map(officeCard).join('\n        ');
 
@@ -776,7 +835,7 @@ const SERVICE_PAGES = [
   {
     file: 'tenants.html',
     title: 'Tenants | Homes to Rent & Student Properties | My Property Box',
-    desc: 'Find homes to rent and student properties across the North East, North Yorkshire and Cumbria, request a viewing online, or contact your local My Property Box office.',
+    desc: 'Find homes and student lets to rent across the North East, North Yorkshire and Cumbria, give notice on your tenancy online, or contact your local office.',
     eyebrow: 'Tenants',
     h1: 'Find your next <em>rental.</em>',
     lead: 'Search homes to rent across the North East, North Yorkshire and Cumbria, request a viewing online, or call your local office.',
@@ -785,16 +844,18 @@ const SERVICE_PAGES = [
       ['cal', 'Request a viewing straight from any listing'],
       ['users', 'Student properties shown with rent per person per week']
     ],
-    heroRow: '<a class="btn btn-mint" href="properties?section=lets">Search properties to let</a>\n          <a class="btn btn-ghost" href="properties?section=students">Student properties</a>',
+    heroRow: '<a class="btn btn-mint" href="properties?section=lets">Search properties to let</a>\n          <a class="btn btn-ghost" href="properties?section=students">Student properties</a>\n          <a class="btn btn-ghost" href="#give-notice">Giving notice?</a>',
+    script: 'notice.js',
     info: {
       kicker: 'For tenants', h2: 'Everything for <em>renting.</em>',
-            sub: 'Find a home or get in touch with your local office.',
+            sub: 'Find a home, or get in touch if you already rent with us.',
       cards: [
         ['search', 'Find a home', 'Search all of our properties to let, with photos, maps and key details.',         ['properties?section=lets', 'Properties to let']],
                 ['users', 'Student properties', 'Browse student lets, with rent shown per person per week where available.', ['properties?section=students', 'Student properties']],
-                ['pin', 'Already renting with us?', 'Call the office that looks after your area. You will find every office number on our contact page.', ['contact#offices', 'Contact your office']]
+                ['pin', 'Already renting with us?', 'Moving on? Give notice online, or call the office that looks after your area. Every office number is on our contact page.', ['#give-notice', 'Give notice online']]
       ]
     },
+    mid: noticeSection(),
     magnet: {
       kicker: 'Landlord?', h2: 'Own a property you could <em>let out?</em>',
       p: 'Get a free, no-obligation rental appraisal from your local team.',
@@ -805,7 +866,8 @@ const SERVICE_PAGES = [
     faq: [
       ['How do I arrange a viewing?', 'Open any property to let and use the viewing request form. Your local team will confirm the time with you.'],
       ['How is rent shown?', 'Rent is usually shown per calendar month (pcm). Student properties are usually shown per person per week (pppw).'],
-      ['Who do I contact if I already rent with you?', 'Call your local office. You will find the number for your area on our contact page.']
+      ['Who do I contact if I already rent with you?', 'Call your local office. You will find the number for your area on our contact page.'],
+      ['How do I give notice on my tenancy?', 'Use the giving notice form on this page. Check your tenancy agreement first for how much notice to give and how it must be given, and call your local office if you are not sure. Keep the reference you are shown once you have sent it.']
     ],
     cta: {
       h2: 'Find your next <em>home.</em>', p: 'Search our properties to let, or get in touch with your local office.',

@@ -89,7 +89,7 @@ function departmentFor(rec) {
     const k = String(v || '').toLowerCase();
     if (k === 'sales' || k === 'lettings') return k;
   }
-  if (rec && rec.type === 'compliance_check') return 'lettings';
+  if (rec && (rec.type === 'compliance_check' || rec.type === 'tenant_notice')) return 'lettings';
   const section = f.property_section || (f.search && f.search.section);
   return SECTION_DEPT[section] || INTENT_DEPT[String(f.intent || '').toLowerCase()] || '';
 }
@@ -141,7 +141,7 @@ function parseAcs(v) {
 function config(env = process.env) {
   const from = parseFrom(env.MAIL_FROM);
   const to = list(env.LEAD_EMAIL_TO).filter(isAddress);
-  const anyOffice = OFFICES.some(o => [o.id, o.id + '_sales', o.id + '_lettings'].some(k => list(env['LEAD_EMAIL_' + k.toUpperCase()]).some(isAddress)));
+  const anyOffice = ['tenant_notice', ...OFFICES.flatMap(o => [o.id, o.id + '_sales', o.id + '_lettings'])].some(k => list(env['LEAD_EMAIL_' + k.toUpperCase()]).some(isAddress));
   if (!from || !(to.length || anyOffice)) return null;
   if (!env.SMTP_HOST) {
     const acs = parseAcs(env.ACS_CONNECTION_STRING);
@@ -158,12 +158,13 @@ function config(env = process.env) {
 
 // Who gets an enquiry: the office's inbox for the department (LEAD_EMAIL_DARLINGTON_SALES, LEAD_EMAIL_PENRITH_LETTINGS...).
 // When the department is not known both of the office's inboxes get it. An office with no inbox of its own, or an enquiry
-// for no office, goes to LEAD_EMAIL_TO. Addresses come from the environment only, never from the request.
-function recipientsFor(office, env = process.env, dept = '') {
+// for no office, goes to LEAD_EMAIL_TO. Tenants giving notice go to LEAD_EMAIL_TENANT_NOTICE (the tenancy management inbox)
+// whichever office the property is in. Addresses come from the environment only, never from the request.
+function recipientsFor(office, env = process.env, dept = '', type = '') {
   const get = k => list(env[k]).filter(isAddress);
   const o = String(office || '').toUpperCase();
-  let main = [];
-  if (o) {
+  let main = type === 'tenant_notice' ? get('LEAD_EMAIL_TENANT_NOTICE') : [];
+  if (o && !main.length) {
     main = [...new Set((dept ? [dept] : ['sales', 'lettings']).flatMap(d => get(`LEAD_EMAIL_${o}_${d.toUpperCase()}`)))];
     if (!main.length) main = get('LEAD_EMAIL_' + o);
   }
@@ -176,7 +177,10 @@ function recipientsFor(office, env = process.env, dept = '') {
 const TYPE_LABEL = {
   enquiry: 'Property enquiry', callback: 'Callback request', valuation: 'Valuation request',
   compliance_check: 'Landlord compliance check', alert: 'Property alert sign-up', report: 'Calculator report request',
-  viewing_booking: 'Viewing request'
+  viewing_booking: 'Viewing request', tenant_notice: 'Tenant notice to end tenancy'
+};
+const NOTES = {
+  tenant_notice: 'Please check the sender against the tenancy records before acting: the website cannot confirm who submitted this. Reply to the tenant to acknowledge the notice.'
 };
 const LABELS = {
   name: 'Name', email: 'Email', phone: 'Phone', contact_pref: 'Best way to contact', intent: 'Looking to', enquiry_type: 'Enquiry type',
@@ -186,9 +190,10 @@ const LABELS = {
   appraisal_date: 'Preferred appraisal date', appraisal_time: 'Preferred appraisal time',
   property_price: 'Price', property_section: 'Listing type', property_status: 'Status', property_url: 'Link', property_crm: 'CRM', property_id: 'Property ID',
   has_360_tour: '360 tour', search_text: 'Search', score: 'Score', outstanding: 'Outstanding items', tool: 'Calculator', source: 'Form',
-  listed_elsewhere: 'Listed elsewhere', managed_by: 'Currently managed by', portfolio: 'Portfolio size', marketing: 'Marketing consent'
+  listed_elsewhere: 'Listed elsewhere', managed_by: 'Currently managed by', portfolio: 'Portfolio size', marketing: 'Marketing consent',
+  tenancy_end_date: 'Intended leaving date', other_tenants: 'Other tenants on the tenancy', forwarding_address: 'Forwarding address', confirm_notice: 'Confirmed notice to end tenancy'
 };
-const FIRST = ['name', 'email', 'phone', 'contact_pref', 'enquiry_type', 'intent', 'message', 'property_address', 'viewing_slot', 'viewing_date', 'viewing_time', 'appraisal_date', 'appraisal_time', 'address', 'postcode', 'town'];
+const FIRST = ['name', 'email', 'phone', 'contact_pref', 'enquiry_type', 'intent', 'message', 'property_address', 'tenancy_end_date', 'viewing_slot', 'viewing_date', 'viewing_time', 'appraisal_date', 'appraisal_time', 'address', 'postcode', 'town'];
 const HIDE = new Set(['lead_type', 'submitted_at', 'office', 'department', 'page', 'attribution', 'consent_statement', 'consent', 'company_website', 'ref', 'received']);
 
 const label = k => LABELS[k] || (k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' '));
@@ -221,7 +226,8 @@ function formatLead(rec) {
   if (dept) lines.push(`Department: ${dept === 'sales' ? 'Sales' : 'Lettings'}`);
   lines.push('');
   for (const k of keys) lines.push(`${label(k)}: ${show(f[k]).slice(0, 1500)}`);
-  if (rec.note) lines.push('', rec.note);
+  const note = rec.note || NOTES[rec.type];
+  if (note) lines.push('', note);
   if (rec.consent_statement) lines.push('', `Consent given: "${String(rec.consent_statement).slice(0, 600)}"`);
   const a = rec.attribution && typeof rec.attribution === 'object' ? Object.entries(rec.attribution).filter(([, v]) => v) : [];
   if (rec.page || a.length) {
@@ -396,7 +402,7 @@ async function acsStatus(acs, id) {
 async function sendLeadEmail(rec, env = process.env) {
   const cfg = config(env);
   if (!cfg) return { sent: false, reason: 'not_configured' };
-  const { to, cc } = recipientsFor(rec.office, env, departmentFor(rec));
+  const { to, cc } = recipientsFor(rec.office, env, departmentFor(rec), rec.type);
   if (!to.length) return { sent: false, reason: 'no_recipient' };
   const { subject, text, replyTo } = formatLead(rec);
   if (cfg.kind === 'acs') {
