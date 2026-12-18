@@ -7,9 +7,9 @@
   const head = $('#hsHead'), viewAll = $('#hsAll'), pop = $('#hsPop'), places = $('#hsPlaces');
 
   const COPY = {
-    sales: { head: 'Latest homes for sale', cta: ['Thinking of selling?', 'What is your home worth?', 'Free, no-obligation valuation from your local My Property Box team.', 'Get my free valuation', 'sell.html'] },
-    lets: { head: 'Latest properties to let', cta: ['Own a property to let?', 'See what your property could earn.', 'Free, no-obligation rental appraisal from your local My Property Box team.', 'Get my free appraisal', 'let.html'] },
-    students: { head: 'Latest student lets', cta: ['Landlord?', 'Is your property working hard enough?', 'Free, no-obligation management review from your local My Property Box team.', 'Get my free review', 'landlords.html'] }
+    sales: { head: 'Latest homes for sale', cta: ['Thinking of selling?', 'What is your home worth?', 'Free, no-obligation valuation from your local My Property Box team.', 'Get my free valuation', 'sell'] },
+    lets: { head: 'Latest properties to let', cta: ['Own a property to let?', 'See what your property could earn.', 'Free, no-obligation rental appraisal from your local My Property Box team.', 'Get my free appraisal', 'let'] },
+    students: { head: 'Latest student lets', cta: ['Landlord?', 'Is your property working hard enough?', 'Free, no-obligation management review from your local My Property Box team.', 'Get my free review', 'landlords'] }
   };
   let section = 'sales', feed = null;
 
@@ -64,7 +64,7 @@
   const message = (title, text) => {
     const box = el('div', 'empty'), row = el('div', 'row');
     const a = el('a', 'btn btn-navy', 'Search all properties');
-    a.href = 'properties.html?section=' + section;
+    a.href = 'properties?section=' + section;
     row.append(a);
     box.append(el('h3', '', title), el('p', '', text), row);
     grid.replaceChildren(box);
@@ -79,12 +79,12 @@
     const s = section, t = tally(s), items = latest(s);
     head.textContent = COPY[s].head;
     viewAll.textContent = 'View all \u2192';
-    viewAll.href = 'properties.html?section=' + s;
+    viewAll.href = 'properties?section=' + s;
     fillPrice();
     places.replaceChildren(...t.names.map(n => opt(n, '')));
     pop.replaceChildren(...(t.hubs.length ? [el('span', '', 'Popular:')] : []), ...t.hubs.map(([n]) => {
       const a = el('a', '', n);
-      a.href = `properties.html?section=${s}&q=${encodeURIComponent(n)}`;
+      a.href = `properties?section=${s}&q=${encodeURIComponent(n)}`;
       return a;
     }));
     if (!items.length) return message('No properties listed right now', 'New properties are added all the time. Search all of our listings, or ask us to let you know first.');
@@ -108,7 +108,7 @@
     if (hi) q.set('max', hi);
     if (+beds.value) q.set('beds', beds.value);
     track('mpb_home_search', { section, location: !!loc, price: !!(lo || hi), beds: !!+beds.value });
-    location.href = 'properties.html?' + q;
+    location.href = 'properties?' + q;
   });
 
   watchImages(grid);

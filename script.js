@@ -415,7 +415,7 @@ document.addEventListener('click', e => {
   openWizard({ intent: a.dataset.intent, loc: a.dataset.loc, source: host ? host.id : 'page' });
 });
 
-// Arriving from the property pages, e.g. index.html?intent=sell&loc=Darlington&src=property#valuation
+// Arriving from the property pages, e.g. /?intent=sell&loc=Darlington&src=property#valuation
 {
   const q = new URLSearchParams(location.search), it = q.get('intent');
   const SRC = { search: 'property-search', property: 'property-page', sold: 'property-sold' };

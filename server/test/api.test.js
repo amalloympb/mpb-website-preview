@@ -30,10 +30,11 @@ const person = { name: 'Test Person', email: 'test@example.com', phone: '07700 9
 
 test('static: site files are served, private files are not', async () => {
   assert.equal((await get('/')).status, 200);
-  assert.equal((await get('/property.html?id=' + PID)).status, 200);
-  assert.equal((await get('/property.html')).status, 404, 'no listing, no page');
+  assert.equal((await get('/property?id=' + PID)).status, 200);
+  assert.equal((await get('/property')).status, 404, 'no listing, no page');
+  assert.equal((await get('/sell')).status, 200, 'clean address serves the page file');
   assert.equal((await get('/data/properties.json')).status, 200);
-  for (const p of ['/server/server.js', '/server/.env', '/server/data/leads-demo.jsonl', '/feed/sync.js', '/archive/', '/README.md', '/.env', '/%2e%2e/server/server.js', '/..%2fserver/server.js', '/data/../server/engine.js', '/index.html%00.png', '/package.json']) {
+  for (const p of ['/server/server.js', '/server/.env', '/server/data/leads-demo.jsonl', '/feed/sync.js', '/archive/', '/README.md', '/.env', '/%2e%2e/server/server.js', '/..%2fserver/server.js', '/data/../server/engine.js', '/index.html%00.png', '/package.json', '/server', '/feed', '/README', '/package', '/sell%00', '/sell%2fx']) {
     const r = await get(p);
     assert.ok([400, 404].includes(r.status), `${p} -> ${r.status}`);
   }

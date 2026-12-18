@@ -128,7 +128,7 @@
     const empty = (s, grid) => {
       const box = el('div', 'empty'), row = el('div', 'row'), n = NONE[s];
       const all = el('a', 'btn btn-navy', 'Search all properties');
-      all.href = 'properties.html?section=' + s;
+      all.href = 'properties?section=' + s;
       const val = el('a', 'btn btn-line', n.ask);
       val.href = '#get-started';
       val.dataset.set = n.set;
@@ -141,7 +141,7 @@
       blocks.forEach(b => {
         const s = b.dataset.listings, grid = $('.pg-grid', b), all = $('.tn-all', b);
         const live = feed.properties.filter(p => inSection(p, s) && isLive(p) && here(p));
-        all.href = `properties.html?section=${s}${q ? '&q=' + encodeURIComponent(q) : ''}`;
+        all.href = `properties?section=${s}${q ? '&q=' + encodeURIComponent(q) : ''}`;
         all.textContent = 'Search all properties \u2192';
         if (!live.length) { empty(s, grid); return; }
         const pool = live.filter(p => p.status === 'available').sort((a, c) => a.rank - c.rank);
@@ -153,7 +153,7 @@
       blocks.forEach(b => {
         const grid = $('.pg-grid', b), box = el('div', 'empty'), row = el('div', 'row');
         const a = el('a', 'btn btn-navy', 'Search all properties');
-        a.href = 'properties.html?section=' + b.dataset.listings;
+        a.href = 'properties?section=' + b.dataset.listings;
         row.append(a);
         box.append(el('h3', '', 'We could not load the listings'), el('p', '', 'Please try again in a moment, or search all of our properties.'), row);
         grid.replaceChildren(box);

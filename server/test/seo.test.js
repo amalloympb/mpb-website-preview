@@ -51,12 +51,12 @@ test('every page passes the SEO audit', () => {
 test('sitemap lists pages and live properties only, with escaped absolute URLs', () => {
   const xml = seo.sitemapXml({ files: ['index.html', 'sell.html'], properties: [{ id: 'a&b', status: 'available' }, { id: 'gone', status: 'sold' }, { id: 'let1', status: 'let' }, { id: 'stc', status: 'sstc' }, { id: 'la', status: 'let-agreed' }] });
   assert.match(xml, /<loc>https:\/\/www\.mypropertybox\.co\.uk\/<\/loc>/);
-  assert.match(xml, /<loc>https:\/\/www\.mypropertybox\.co\.uk\/sell\.html<\/loc>/);
-  assert.match(xml, /property\.html\?id=a%26b/);
+  assert.match(xml, /<loc>https:\/\/www\.mypropertybox\.co\.uk\/sell<\/loc>/);
+  assert.match(xml, /\/property\?id=a%26b/);
   assert.match(xml, /id=stc/);
   assert.match(xml, /id=la</);
   assert.ok(!/id=gone|id=let1/.test(xml), 'sold and let properties are left out');
-  assert.ok(!/index\.html|property\.html<|404\.html/.test(xml));
+  assert.ok(!/\.html|\/property<|404/.test(xml), 'clean addresses only, no .html, no bare property page or 404');
 });
 
 test('private pages are noindex, have no canonical and are left out of the sitemap', async () => {
@@ -67,10 +67,10 @@ test('private pages are noindex, have no canonical and are left out of the sitem
     const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
     assert.match(html, /<meta name="robots" content="noindex">/);
     assert.ok(!/rel="canonical"/.test(html));
-    assert.equal((await get('/' + f)).status, 200, `${f} is reachable by its address`);
+    assert.equal((await get('/' + f.replace(/\.html$/, ''))).status, 200, `${f} is reachable by its address`);
   }
   const nav = fs.readFileSync(path.join(ROOT, 'sell.html'), 'utf8');
-  for (const f of seo.PRIVATE_PAGES) assert.ok(!nav.includes(f), `${f} is not linked from the header or footer`);
+  for (const f of seo.PRIVATE_PAGES) assert.ok(!nav.includes(f.replace(/\.html$/, '')), `${f} is not linked from the header or footer`);
 });
 
 test('every page carries the shared navigation and links to the vendor guide', () => {
@@ -82,7 +82,7 @@ test('every page carries the shared navigation and links to the vendor guide', (
     const found = html.match(NAV_RE);
     assert.ok(found, `${f} has the main navigation`);
     assert.equal(found[0], menuHtml(ctaFor(f, html)), `${f} navigation matches tools/sync-nav.js (run node tools/sync-nav.js)`);
-    assert.ok(html.includes('<a href="vendors.html">Vendor guide</a>'), `${f} footer links to the vendor guide`);
+    assert.ok(html.includes('<a href="vendors">Vendor guide</a>'), `${f} footer links to the vendor guide`);
   }
 });
 
@@ -90,7 +90,7 @@ test('the vendor guide is a listed, indexable page with its five steps, FAQ and 
   const html = fs.readFileSync(path.join(ROOT, 'vendors.html'), 'utf8');
   assert.ok(seo.pageFiles(ROOT).includes('vendors.html'), 'in the sitemap');
   assert.ok(!/content="noindex/.test(html));
-  assert.match(html, /<link rel="canonical" href="https:\/\/www\.mypropertybox\.co\.uk\/vendors\.html">/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/www\.mypropertybox\.co\.uk\/vendors">/);
   assert.equal((html.match(/class="vg-step"/g) || []).length, 5);
   assert.match(html, /id="get-started"/);
   assert.match(html, /"@type":\s*"FAQPage"/);
@@ -104,7 +104,7 @@ test('local team cards (areas and contact pages) each have an area photo, a call
       assert.match(c, /<img [^>]*width="640" height="400" alt="[^"]{8,}"/, `${f} card has a photo with alt text and dimensions`);
       assert.match(c, /<a class="btn btn-navy" href="tel:\+44\d+"/, `${f} card has a tap-to-call link`);
       assert.match(c, /<button[^>]*data-call="[a-z]+" data-callback="true"/, `${f} card has a callback button`);
-      assert.match(c, /<li><a href="estate-agents-[a-z-]+\.html">/, `${f} card lists the towns it covers`);
+      assert.match(c, /<li><a href="estate-agents-[a-z-]+">/, `${f} card lists the towns it covers`);
     }
     const by = name => cards.find(c => c.includes(`>${name} office<`));
     assert.match(by('Northallerton'), /Harrogate[\s\S]*Scarborough/, `${f} Northallerton card lists the major North Yorkshire towns`);
@@ -148,7 +148,7 @@ test('robots.txt blocks everything until indexing is switched on', () => {
 });
 
 test('canonical host: other names go to the live domain, local and IP hosts are left alone', () => {
-  assert.equal(seo.canonicalRedirect('mypropertybox.co.uk', '/sell.html?x=1'), BASE + '/sell.html?x=1');
+  assert.equal(seo.canonicalRedirect('mypropertybox.co.uk', '/sell?x=1'), BASE + '/sell?x=1');
   assert.equal(seo.canonicalRedirect('mpb-test.azurewebsites.net', '/'), BASE + '/');
   assert.equal(seo.canonicalRedirect('www.mypropertybox.co.uk', '/'), null);
   assert.equal(seo.canonicalRedirect('WWW.MyPropertyBox.co.uk:443', '/'), null);
@@ -161,7 +161,7 @@ test('property tags: title, description, canonical, share image, listing data', 
   const out = seo.injectProperty(html, seo.propertyMeta(p, { summary: 'A lovely flat.', photos: ['https://img.example/a.jpg', 'http://insecure/b.jpg'] }));
   assert.match(out, /<title>Flat \$1 &lt;b&gt;&amp;&lt;\/b&gt; &quot;Rd&quot; \| For sale Guide price \u00a3250,000 \| My Property Box<\/title>/);
   assert.match(out, /<meta name="description" content="A lovely flat\.">/);
-  assert.match(out, new RegExp(`<link rel="canonical" href="${BASE}/property\\.html\\?id=x1">`));
+  assert.match(out, new RegExp(`<link rel="canonical" href="${BASE}/property\\?id=x1">`));
   assert.match(out, /<meta property="og:image" content="https:\/\/img\.example\/a\.jpg">/);
   assert.match(out, /<meta name="twitter:image" content="https:\/\/img\.example\/a\.jpg">/);
   assert.ok(!/noindex/.test(out));
@@ -184,7 +184,7 @@ test('property tags: sold properties are noindex, unknown ids are noindex, marku
 });
 
 test('http: preview mode sends noindex everywhere and robots.txt disallows all', async () => {
-  const r = await get('/sell.html');
+  const r = await get('/sell');
   assert.equal(r.headers.get('x-robots-tag'), 'noindex, nofollow');
   assert.equal(await (await get('/robots.txt')).text(), 'User-agent: *\nDisallow: /\n');
 });
@@ -192,7 +192,7 @@ test('http: preview mode sends noindex everywhere and robots.txt disallows all',
 test('http: live mode drops the noindex header and serves robots.txt and sitemap.xml', async () => {
   process.env.ALLOW_INDEXING = '1';
   process.env.SITE_URL = 'http://127.0.0.1:' + server.address().port;
-  const r = await get('/sell.html');
+  const r = await get('/sell');
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('x-robots-tag'), null);
   const robots = await (await get('/robots.txt')).text();
@@ -201,30 +201,36 @@ test('http: live mode drops the noindex header and serves robots.txt and sitemap
   assert.equal(s.status, 200);
   assert.match(s.headers.get('content-type'), /xml/);
   const xml = await s.text();
-  assert.ok(xml.includes(`property.html?id=${encodeURIComponent(LIVE.id)}`));
+  assert.ok(xml.includes(`/property?id=${encodeURIComponent(LIVE.id)}`));
   assert.ok(!xml.includes(`id=${encodeURIComponent(SOLD.id)}<`), 'sold property is not listed');
-  assert.ok(xml.includes('/estate-agents-darlington.html'));
+  assert.ok(xml.includes('/estate-agents-darlington<'));
+  assert.ok(!xml.includes('.html'), 'the sitemap lists clean addresses only');
+  // Every address in the sitemap is served directly, not redirected
+  for (const loc of [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]).filter(u => !u.includes('/property?id=')).slice(0, 40)) {
+    const url = new URL(loc.replace(/&amp;/g, '&'));
+    assert.equal((await get(url.pathname + url.search)).status, 200, `${loc} is served as listed`);
+  }
 });
 
 test('http: live mode sends other hostnames to the canonical one, but not the API', async () => {
   process.env.ALLOW_INDEXING = '1';
-  const r = await rawGet('/sell.html?a=1', { host: 'mypropertybox.co.uk' });
+  const r = await rawGet('/sell?a=1', { host: 'mypropertybox.co.uk' });
   assert.equal(r.status, 301);
-  assert.equal(r.headers.location, BASE + '/sell.html?a=1');
+  assert.equal(r.headers.location, BASE + '/sell?a=1');
   assert.equal((await rawGet('/api/health', { host: 'mypropertybox.co.uk' })).status, 200);
 });
 
 test('http: property page carries that listing\'s tags, and an unknown id is a real 404', async () => {
-  const ok = await get('/property.html?id=' + encodeURIComponent(LIVE.id));
+  const ok = await get('/property?id=' + encodeURIComponent(LIVE.id));
   assert.equal(ok.status, 200);
   const html = await ok.text();
-  assert.ok(html.includes(`<link rel="canonical" href="${BASE}/property.html?id=${encodeURIComponent(LIVE.id)}">`));
+  assert.ok(html.includes(`<link rel="canonical" href="${BASE}/property?id=${encodeURIComponent(LIVE.id)}">`));
   assert.ok(html.includes('For sale'));
   assert.ok(!html.includes('<title>Property details'));
-  const off = await get('/property.html?id=' + encodeURIComponent(SOLD.id));
+  const off = await get('/property?id=' + encodeURIComponent(SOLD.id));
   assert.equal(off.status, 200);
   assert.match(await off.text(), /<meta name="robots" content="noindex,follow">/);
-  const gone = await get('/property.html?id=nope-123');
+  const gone = await get('/property?id=nope-123');
   assert.equal(gone.status, 404);
   assert.match(await gone.text(), /<meta name="robots" content="noindex">/);
 });
@@ -232,12 +238,25 @@ test('http: property page carries that listing\'s tags, and an unknown id is a r
 test('http: old URLs get a 301', async () => {
   const a = await get('/buying/');
   assert.equal(a.status, 301);
-  assert.equal(a.headers.get('location'), '/properties.html?section=sales');
+  assert.equal(a.headers.get('location'), '/properties?section=sales');
   const b = await get('/property-details.php?section=sales&id=' + encodeURIComponent(LIVE.id));
-  assert.equal(b.headers.get('location'), '/property.html?id=' + encodeURIComponent(LIVE.id));
-  assert.equal((await get('/sell')).headers.get('location'), '/sell.html');
-  assert.equal((await get('/index.html')).headers.get('location'), '/');
+  assert.equal(b.headers.get('location'), '/property?id=' + encodeURIComponent(LIVE.id));
   assert.equal((await get('/article/eviction-ban-extended-until-the-end-of-march/')).status, 301);
+});
+
+test('http: .html addresses go to the clean address with the query kept; the clean address serves the page', async () => {
+  const a = await get('/sell.html');
+  assert.equal(a.status, 301);
+  assert.equal(a.headers.get('location'), '/sell');
+  assert.equal((await get('/sell.html?utm_source=x')).headers.get('location'), '/sell?utm_source=x');
+  assert.equal((await get('/index.html')).headers.get('location'), '/');
+  assert.equal((await get('/index.html?intent=sell&loc=Kendal')).headers.get('location'), '/?intent=sell&loc=Kendal');
+  assert.equal((await get('/properties.html?section=lets')).headers.get('location'), '/properties?section=lets');
+  assert.equal((await get('/property.html?id=' + encodeURIComponent(LIVE.id))).headers.get('location'), '/property?id=' + encodeURIComponent(LIVE.id));
+  assert.equal((await get('/Sell')).headers.get('location'), '/sell');
+  for (const p of ['/', '/sell', '/let', '/landlords', '/properties', '/vendors', '/estate-agents-darlington']) assert.equal((await get(p)).status, 200, p);
+  assert.match(await (await get('/sell')).text(), /<title>/);
+  assert.equal((await get('/no-such-page.html')).status, 404);
 });
 
 test('http: unknown pages get the branded 404 page with a base href; unknown files get plain 404', async () => {

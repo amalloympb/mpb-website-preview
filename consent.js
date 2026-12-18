@@ -75,7 +75,7 @@
         <div class="wrap cc-in">
           <div class="cc-copy">
             <h2 id="cc-t">Your cookie choices</h2>
-            <p id="cc-d">We use essential storage to make this site work. With your permission we would also use analytics and advertising cookies from Google to see how the site is used and to measure our marketing. You can change your mind at any time. <a href="cookies.html">Cookies policy</a></p>
+            <p id="cc-d">We use essential storage to make this site work. With your permission we would also use analytics and advertising cookies from Google to see how the site is used and to measure our marketing. You can change your mind at any time. <a href="cookies">Cookies policy</a></p>
           </div>
           <div class="cc-panel" id="cc-panel" hidden>
             <label class="cc-row"><input type="checkbox" checked disabled><span><b>Essential</b> Needed for the site to work. Always on.</span></label>

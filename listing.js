@@ -68,7 +68,7 @@ const MPB = (() => {
   };
 
   // ---- Formatting ----
-  const propertyHref = p => 'property.html?id=' + encodeURIComponent(p.id);
+  const propertyHref = p => 'property?id=' + encodeURIComponent(p.id);
 
   const priceParts = p => {
     if (p.section === 'sales') return { qual: p.price_qualifier || '', main: p.price ? money(p.price) : 'POA', unit: '', sub: '' };
@@ -102,7 +102,7 @@ const MPB = (() => {
   };
 
   const valuationHref = (p, src) => {
-    const page = p.section === 'sales' ? 'sell.html' : 'let.html';
+    const page = p.section === 'sales' ? 'sell' : 'let';
     return `${page}?loc=${encodeURIComponent(p.hub || p.town || '')}&src=${src}#get-started`;
   };
 

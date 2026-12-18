@@ -25,7 +25,8 @@ const metaContent = (html, key, val) => {
 const DYNAMIC = new Set(['property.html']);
 const LIMITS = { titleMin: 20, titleMax: 70, descMin: 70, descMax: 165 };
 
-const expectedCanonical = file => SITE + '/' + (file === 'index.html' ? '' : file);
+// Pages are .html files on disk but live at clean addresses: sell.html is /sell and index.html is /
+const expectedCanonical = file => SITE + '/' + (file === 'index.html' ? '' : file.replace(/\.html$/, ''));
 
 function pageList(root = ROOT) {
   return fs.readdirSync(root).filter(f => f.endsWith('.html') && f !== '404.html').sort();
@@ -112,9 +113,12 @@ function audit(root = ROOT) {
       if (!ref || /^(#|[a-z][a-z0-9+.-]*:|\/\/)/i.test(ref) || ref.includes('${')) continue;
       const clean = ref.split('#')[0].split('?')[0];
       if (!clean) continue;
-      const target = path.join(root, clean);
-      if (!fs.existsSync(target)) { P(`broken link or asset: ${ref}`); continue; }
-      if (inbound.has(clean) && clean !== file) inbound.set(clean, inbound.get(clean) + 1);
+      if (/\.html$/i.test(clean)) { P(`link uses the .html file name instead of the clean address: ${ref}`); continue; }
+      // /sell is the file sell.html; "/" is index.html
+      const name = clean.replace(/^\//, '');
+      const target = name === '' ? 'index.html' : path.extname(name) ? name : name + '.html';
+      if (!fs.existsSync(path.join(root, target))) { P(`broken link or asset: ${ref}`); continue; }
+      if (inbound.has(target) && target !== file) inbound.set(target, inbound.get(target) + 1);
     }
   }
   for (const [f, n] of inbound) if (n === 0 && f !== 'index.html' && f !== 'property.html' && !PRIVATE_PAGES.has(f)) add(warnings, f, 'no other page links here (orphan)');

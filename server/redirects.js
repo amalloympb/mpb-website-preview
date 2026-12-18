@@ -1,13 +1,14 @@
 'use strict';
-// 301 redirects from the URLs of the previous mypropertybox.co.uk site, so rankings and bookmarks carry over to this one.
-// legacyRedirect() returns the new path (plus query) or null when the request is not a legacy URL.
+// 301 redirects: the URLs of the previous mypropertybox.co.uk site, and the .html file names of this one, all go to the clean address
+// (/sell, not /sell.html), so rankings and bookmarks carry over. Page files keep their .html names on disk; the table below is
+// written in file names and dest() turns them into addresses.
+// legacyRedirect() returns the new path (plus query) or null when the request needs no redirect.
 
 const SALES = 'properties.html?section=sales', LETS = 'properties.html?section=lets';
 
 const PAGES = {
-  '/about': 'about.html', '/careers': 'careers.html', '/complaints': 'complaints.html', '/contact': 'contact.html',
-  '/cookies-policy': 'cookies.html', '/privacy': 'privacy.html', '/terms': 'terms.html', '/payment': 'contact.html', '/payment.php': 'contact.html',
-  '/selling': 'sell.html', '/buying': SALES, '/sales-properties': SALES, '/properties': 'properties.html', '/renting': LETS, '/rent-properties': LETS,
+  '/cookies-policy': 'cookies.html', '/payment': 'contact.html', '/payment.php': 'contact.html',
+  '/selling': 'sell.html', '/buying': SALES, '/sales-properties': SALES, '/renting': LETS, '/rent-properties': LETS,
   '/property-management-landlords': 'landlords.html',
   '/hmo-specialists': 'hmo.html', '/hmo-staging': 'hmo.html',
   '/student-hmo-specialists': 'student.html', '/students': 'student.html',
@@ -20,7 +21,7 @@ const PAGES = {
   '/catterick': 'estate-agents-northallerton.html', '/richmond': 'estate-agents-northallerton.html',
   '/thornaby': 'estate-agents-middlesbrough.html', '/yarm': 'estate-agents-middlesbrough.html',
   '/staveley': 'estate-agents-kendal.html',
-  '/news': 'index.html', '/data': 'index.html', '/404': 'index.html', '/index': 'index.html', '/index.php': 'index.html', '/index.html': 'index.html'
+  '/news': 'index.html', '/data': 'index.html', '/404': 'index.html', '/index': 'index.html', '/index.php': 'index.html'
 };
 
 // The old news articles are not carried over; each one goes to the most relevant page instead.
@@ -35,9 +36,13 @@ function articleTarget(slug) {
 }
 
 const sectionOf = v => (/let|rent/i.test(v || '') ? 'lets' : 'sales');
-const dest = file => (file === 'index.html' ? '/' : '/' + file);
+// 'sell.html' -> '/sell', 'index.html' -> '/', 'properties.html?section=lets' -> '/properties?section=lets'
+const dest = file => {
+  const [, name, rest] = /^([^?#]*?)(?:\.html)?([?#].*)?$/.exec(file);
+  return (name === 'index' ? '/' : '/' + name) + (rest || '');
+};
 
-// ctx.ids: Set of property ids in the feed. ctx.pages: Set of page file names that exist.
+// ctx.ids: Set of property ids in the feed. ctx.pages: has(file) is true for page files that exist (for example 'sell.html').
 function legacyRedirect(pathname, search, ctx) {
   let p;
   try { p = decodeURIComponent(pathname); } catch (e) { return null; }
@@ -46,10 +51,10 @@ function legacyRedirect(pathname, search, ctx) {
 
   if (key === '/property-details.php') {
     const id = q.get('id') || '';
-    if (ctx.ids.has(id)) return '/property.html?id=' + encodeURIComponent(id);
-    return '/properties.html?section=' + sectionOf(q.get('section'));
+    if (ctx.ids.has(id)) return '/property?id=' + encodeURIComponent(id);
+    return '/properties?section=' + sectionOf(q.get('section'));
   }
-  if (key === '/results-gallery.php' || key === '/results-map.php' || key === '/results.php') return '/properties.html?section=' + sectionOf(q.get('section'));
+  if (key === '/results-gallery.php' || key === '/results-map.php' || key === '/results.php') return '/properties?section=' + sectionOf(q.get('section'));
 
   const art = /^\/article\/(.+)$/.exec(p.replace(/\/+$/, ''));
   if (art) return dest(articleTarget(art[1]));
@@ -58,9 +63,13 @@ function legacyRedirect(pathname, search, ctx) {
 
   if (Object.prototype.hasOwnProperty.call(PAGES, key)) return dest(PAGES[key]);
 
-  // Plain /sell, /hmo and so on, without the .html
+  // This site's own page files: /sell.html goes to /sell (the query is kept, e.g. /index.html?intent=sell goes to /?intent=sell).
+  const file = /^\/([a-z0-9-]+)\.html$/.exec(key);
+  if (file && file[1] !== '404' && ctx.pages.has(file[1] + '.html')) return dest(file[1] + '.html') + (search || '');
+
+  // /Sell or /sell/ go to /sell; plain /sell itself is served as it is.
   const bare = /^\/([a-z0-9-]+)$/.exec(key);
-  if (bare && ctx.pages.has(bare[1] + '.html') && bare[1] !== 'index') return '/' + bare[1] + '.html' + (search || '');
+  if (bare && bare[1] !== 'index' && p !== key && ctx.pages.has(bare[1] + '.html')) return '/' + bare[1] + (search || '');
   return null;
 }
 

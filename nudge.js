@@ -6,9 +6,9 @@
 
   const KEY = 'mpb-nudge';
   const COPY = {
-    sell: { page: 'sell.html', k: 'Thinking of selling?', h: 'What could your home sell for?', p: 'Get a free, no-obligation valuation from a local expert.', btn: 'Get my valuation' },
-    let: { page: 'let.html', k: 'Thinking of letting?', h: 'What could your property rent for?', p: 'Get a free rental appraisal from a local expert.', btn: 'Get my appraisal' },
-    landlord: { page: 'landlords.html', k: 'Landlords', h: 'Is your portfolio working hard enough?', p: 'Request a free management review from a local expert.', btn: 'Get my review' }
+    sell: { page: 'sell', k: 'Thinking of selling?', h: 'What could your home sell for?', p: 'Get a free, no-obligation valuation from a local expert.', btn: 'Get my valuation' },
+    let: { page: 'let', k: 'Thinking of letting?', h: 'What could your property rent for?', p: 'Get a free rental appraisal from a local expert.', btn: 'Get my appraisal' },
+    landlord: { page: 'landlords', k: 'Landlords', h: 'Is your portfolio working hard enough?', p: 'Request a free management review from a local expert.', btn: 'Get my review' }
   };
 
   const seen = () => {

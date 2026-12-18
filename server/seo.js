@@ -19,8 +19,9 @@ const NOT_PAGES = new Set(['property.html', '404.html', ...PRIVATE_PAGES]);
 const LISTED = new Set(['available', 'sstc', 'let-agreed']);
 
 const pageFiles = root => fs.readdirSync(root).filter(f => f.endsWith('.html') && !NOT_PAGES.has(f)).sort((a, b) => (a === 'index.html' ? -1 : b === 'index.html' ? 1 : a.localeCompare(b)));
-const pageUrl = (file, base = site()) => (file === 'index.html' ? base + '/' : `${base}/${file}`);
-const propertyUrl = (p, base = site()) => `${base}/property.html?id=${encodeURIComponent(p.id)}`;
+// Pages are files on disk (sell.html) but live at clean addresses (/sell); the home page is just /.
+const pageUrl = (file, base = site()) => (file === 'index.html' ? base + '/' : `${base}/${file.replace(/\.html$/, '')}`);
+const propertyUrl = (p, base = site()) => `${base}/property?id=${encodeURIComponent(p.id)}`;
 
 function sitemapXml({ files, properties, base = site() }) {
   const urls = [...files.map(f => pageUrl(f, base)), ...properties.filter(p => LISTED.has(p.status)).map(p => propertyUrl(p, base))].slice(0, 50000);

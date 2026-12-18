@@ -398,6 +398,8 @@ async function serveStatic(req, res, pathname) {
   if (rel.endsWith('/')) rel += 'index.html';
   const parts = rel.split('/').filter(Boolean);
   if (parts.some(s => s.startsWith('.') || s === '..') || PRIVATE_DIRS.has(parts[0].toLowerCase())) return miss();
+  // Pages are files on disk (sell.html) but are served at clean addresses (/sell).
+  if (parts.length === 1 && /^[a-z0-9-]+$/i.test(parts[0])) parts[0] += '.html';
   let file = path.resolve(ROOT, ...parts);
   if (file !== ROOT && !file.startsWith(ROOT + path.sep)) return miss();
   let st = await fs.promises.stat(file).catch(() => null);
@@ -424,7 +426,7 @@ async function sitemap(req, res) {
   return textRoute(req, res, TYPES['.xml'], seo.sitemapXml({ files: seo.pageFiles(ROOT), properties }));
 }
 
-// property.html is one page for every listing, so the <head> is filled in here for search engines and link previews.
+// property.html is one page for every listing (served at /property?id=...), so the <head> is filled in here for search engines and link previews.
 async function propertyPage(req, res, url) {
   const html = await fs.promises.readFile(path.join(ROOT, 'property.html'), 'utf8');
   const id = url.searchParams.get('id') || '';
@@ -439,12 +441,13 @@ async function propertyPage(req, res, url) {
   return respond(req, res, { status: meta.missing ? 404 : 200, type: TYPES['.html'], body: Buffer.from(seo.injectProperty(html, meta)), headers: { 'Cache-Control': 'no-cache' } });
 }
 
-// Old-site URLs (property-details.php, /buying/, news articles and so on) are redirected to their new homes.
+// Old-site URLs (property-details.php, /buying/, news articles and so on) and this site's own .html file names
+// are redirected to their clean addresses.
 async function legacy(req, res, url) {
   const pathname = url.pathname;
   const ctx = {
     ids: pathname === '/property-details.php' ? await feed().then(f => f.map).catch(() => new Map()) : new Map(),
-    pages: /^\/[a-z0-9-]+\/?$/i.test(pathname) ? new Set(seo.pageFiles(ROOT)) : new Set()
+    pages: { has: f => /^[a-z0-9-]+\.html$/.test(f) && fs.existsSync(path.join(ROOT, f)) }
   };
   const to = legacyRedirect(pathname, url.search, ctx);
   if (!to) return false;
@@ -485,7 +488,7 @@ function createServer() {
         if (url.pathname === '/robots.txt') return await textRoute(req, res, TYPES['.txt'], seo.robotsTxt({ allow: seo.indexingAllowed() }));
         if (url.pathname === '/site-config.js') return await textRoute(req, res, TYPES['.js'], configScript());
         if (url.pathname === '/sitemap.xml') return await sitemap(req, res);
-        if (url.pathname === '/property.html') return await propertyPage(req, res, url);
+        if (url.pathname === '/property') return await propertyPage(req, res, url);
         if (await legacy(req, res, url)) return;
       }
       await serveStatic(req, res, url.pathname);

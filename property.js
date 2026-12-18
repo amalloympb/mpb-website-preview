@@ -18,7 +18,7 @@
     m.setAttribute('content', content);
   };
   const setSeo = (p, d, photos) => {
-    const url = new URL('property.html?id=' + encodeURIComponent(p.id), $('link[rel=canonical]').href).href;
+    const url = new URL('property?id=' + encodeURIComponent(p.id), $('link[rel=canonical]').href).href;
     const text = (d.summary || d.description.split('\n\n')[0] || '').replace(/\s+/g, ' ').trim();
     const desc = text.length > 157 ? text.slice(0, 157).replace(/\s+\S*$/, '') + '\u2026' : text
       || `${bedsText(p)} ${p.type || 'property'} ${p.section === 'sales' ? 'for sale' : 'to let'} in ${p.hub || p.town}. View photos and book a viewing.`;
@@ -174,8 +174,8 @@
   const crumbs = p => {
     const sk = secKey(p), nav = $('#crumbs'), sep = () => el('span', 'sep', '/');
     const link = (t, h) => { const a = el('a', '', t); a.href = h; return a; };
-    nav.replaceChildren(link('Home', 'index.html'), sep(), link(SECTION_LABEL[sk], 'properties.html?section=' + sk));
-    if (p.hub) nav.append(sep(), link(p.hub, `properties.html?section=${sk}&q=${encodeURIComponent(p.hub)}`));
+    nav.replaceChildren(link('Home', '/'), sep(), link(SECTION_LABEL[sk], 'properties?section=' + sk));
+        if (p.hub) nav.append(sep(), link(p.hub, `properties?section=${sk}&q=${encodeURIComponent(p.hub)}`));
     const cur = el('span', '', p.address);
     cur.setAttribute('aria-current', 'page');
     nav.append(sep(), cur);
@@ -557,7 +557,7 @@
     const sims = similar(p, feed.properties, 3);
     if (sims.length) {
       $('#sim').replaceChildren(...sims.map(card));
-      $('#simAll').href = `properties.html?section=${sk}` + (p.hub ? '&q=' + encodeURIComponent(p.hub) : '');
+      $('#simAll').href = `properties?section=${sk}` + (p.hub ? '&q=' + encodeURIComponent(p.hub) : '');
       $('#simSec').hidden = false;
     }
     const area = p.hub || p.town || 'your area', selling = p.section === 'sales';
@@ -581,10 +581,10 @@
     document.title = 'Property not found | My Property Box';
     meta('robots', 'noindex');
     showState('We couldn\u2019t find that property', 'It may have been removed, or the link may be out of date. Search our latest properties or ask us for a valuation.',
-      [['Search properties', 'properties.html', 'btn-navy'], ['Free valuation', 'index.html#valuation', 'btn-line']]);
+      [['Search properties', 'properties', 'btn-navy'], ['Free valuation', '/#valuation', 'btn-line']]);
   };
   const loadError = () => showState('Property details are taking a moment', 'Please check your connection and try again.',
-    [['Try again', location.href, 'btn-navy'], ['Search properties', 'properties.html', 'btn-line']]);
+    [['Try again', location.href, 'btn-navy'], ['Search properties', 'properties', 'btn-line']]);
 
   // ---- Start ----
   const render = (p, d, feed) => {

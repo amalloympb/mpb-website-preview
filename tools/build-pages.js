@@ -48,6 +48,8 @@ PAGES.forEach(p => {
   if (!/^[a-z0-9-]{1,19}$/.test(p.slug)) throw new Error(`${p.slug}: slug is too long for the lead source tag`);
 });
 const fileOf = p => `estate-agents-${p.slug}.html`;
+// Links use clean addresses: the page file 'estate-agents-kendal.html' is served at /estate-agents-kendal.
+const hrefOf = f => f.replace(/\.html$/, '');
 
 // One photo per office for the "Find your local team" cards. These are stand-ins until the MPB photography arrives:
 // change the photo id (an images.unsplash.com photo) and the alt text, then rebuild.
@@ -89,7 +91,7 @@ const officeCard = o => {
           <div class="tn-areas">
             <p class="tn-lbl" id="tn-areas-${o.id}">Areas covered</p>
             <ul aria-labelledby="tn-areas-${o.id}">
-              ${[...towns.map(t => `<li><a href="${fileOf(t)}"><svg class="ic"><use href="#i-pin"/></svg>${esc(t.name)}</a></li>`),
+              ${[...towns.map(t => `<li><a href="${hrefOf(fileOf(t))}"><svg class="ic"><use href="#i-pin"/></svg>${esc(t.name)}</a></li>`),
                 ...(OFFICE_EXTRA[o.id] || []).map(n => `<li><span class="tn-tag"><svg class="ic"><use href="#i-pin"/></svg>${esc(n)}</span></li>`)].join('\n              ')}
             </ul>
           </div>
@@ -120,13 +122,13 @@ const head = ({ title, desc, file, ld = [], noindex = false }) => `<!DOCTYPE htm
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta name="theme-color" content="#134165">
-${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${SITE}/${file}">`}
+${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${SITE}/${hrefOf(file)}">`}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="My Property Box">
 <meta property="og:locale" content="en_GB">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
-${noindex ? '' : `<meta property="og:url" content="${SITE}/${file}">\n`}<meta property="og:image" content="${OG_IMG}">
+${noindex ? '' : `<meta property="og:url" content="${SITE}/${hrefOf(file)}">\n`}<meta property="og:image" content="${OG_IMG}">
 <meta name="twitter:card" content="summary_large_image">
 ${ld.map(o =>  `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
@@ -198,7 +200,7 @@ const leadForm = o => `      <form class="wz lp-card" id="get-started" data-sour
               </div>
             </div>
           </div>
-          <label class="ck"><input type="checkbox" name="consent" value="yes" required data-msg="Please tick the box to confirm you're happy for us to contact you."><span class="box"><svg class="ic"><use href="#i-check"/></svg></span><span class="ck-t"><small>I agree to My Property Box contacting me about this request. My details will be used as set out in the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</small></span></label>
+          <label class="ck"><input type="checkbox" name="consent" value="yes" required data-msg="Please tick the box to confirm you're happy for us to contact you."><span class="box"><svg class="ic"><use href="#i-check"/></svg></span><span class="ck-t"><small>I agree to My Property Box contacting me about this request. My details will be used as set out in the <a href="privacy" target="_blank" rel="noopener">Privacy Policy</a>.</small></span></label>
           <label class="ck"><input type="checkbox" name="marketing" value="yes"><span class="box"><svg class="ic"><use href="#i-check"/></svg></span><span class="ck-t"><small>Send me occasional property market updates. <em>(Optional)</em></small></span></label>
           <input type="text" name="company_website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         </div>
@@ -285,8 +287,8 @@ ${leadForm({
     location: p.name,
     cta: 'Get my free valuation',
     call: `<button type="button" data-call="${o.id}">Call ${esc(o.name)} on ${o.phone}</button>`,
-    done: `<a class="btn btn-navy" href="properties.html?section=sales&amp;q=${encodeURIComponent(q)}">Homes for sale in ${esc(p.name)}</a>
-            <a class="btn btn-line" href="properties.html?section=lets&amp;q=${encodeURIComponent(q)}">Properties to let</a>`
+    done: `<a class="btn btn-navy" href="properties?section=sales&amp;q=${encodeURIComponent(q)}">Homes for sale in ${esc(p.name)}</a>
+            <a class="btn btn-line" href="properties?section=lets&amp;q=${encodeURIComponent(q)}">Properties to let</a>`
   })}
     </div>
   </section>
@@ -310,11 +312,11 @@ ${leadForm({
         <p class="sub">Fresh from our property search. Open any listing for photos, a map, virtual tours where available, and to request a viewing.</p>
       </header>
       <div class="tn-block" data-listings="sales">
-        <div class="tn-head"><h3>Homes for sale in ${esc(p.name)}</h3><a class="tn-all" href="properties.html?section=sales&amp;q=${encodeURIComponent(q)}">Search all &rarr;</a></div>
+        <div class="tn-head"><h3>Homes for sale in ${esc(p.name)}</h3><a class="tn-all" href="properties?section=sales&amp;q=${encodeURIComponent(q)}">Search all &rarr;</a></div>
         <div class="pg-grid" aria-live="polite"></div>
       </div>
       <div class="tn-block" data-listings="lets">
-        <div class="tn-head"><h3>Properties to let in ${esc(p.name)}</h3><a class="tn-all" href="properties.html?section=lets&amp;q=${encodeURIComponent(q)}">Search all &rarr;</a></div>
+        <div class="tn-head"><h3>Properties to let in ${esc(p.name)}</h3><a class="tn-all" href="properties?section=lets&amp;q=${encodeURIComponent(q)}">Search all &rarr;</a></div>
         <div class="pg-grid" aria-live="polite"></div>
       </div>
     </div>
@@ -344,9 +346,9 @@ ${leadForm({
         <p class="sub">Local advice for ${esc(p.name)} vendors, landlords and tenants.</p>
       </header>
       <div class="lp-benefits">
-        <article><svg class="ic"><use href="#i-home"/></svg><h3>Selling in ${esc(p.name)}</h3><p>A free valuation from a local expert, then a clear plan to sell. Your home is marketed on Rightmove and our own property search.</p><a class="more" href="sell.html">How selling works <svg class="ic"><use href="#i-arrow"/></svg></a></article>
-        <article><svg class="ic"><use href="#i-key"/></svg><h3>Letting in ${esc(p.name)}</h3><p>A free rental appraisal, then the level of service that suits you, whether you want help finding a tenant or full management.</p><a class="more" href="let.html">How letting works <svg class="ic"><use href="#i-arrow"/></svg></a></article>
-        <article><svg class="ic"><use href="#i-shield"/></svg><h3>Landlord services</h3><p>Compare our services, switch agents with minimal fuss, and check your rental is compliant with our free guided checklist.</p><a class="more" href="landlords.html">Landlord services <svg class="ic"><use href="#i-arrow"/></svg></a></article>
+        <article><svg class="ic"><use href="#i-home"/></svg><h3>Selling in ${esc(p.name)}</h3><p>A free valuation from a local expert, then a clear plan to sell. Your home is marketed on Rightmove and our own property search.</p><a class="more" href="sell">How selling works <svg class="ic"><use href="#i-arrow"/></svg></a></article>
+        <article><svg class="ic"><use href="#i-key"/></svg><h3>Letting in ${esc(p.name)}</h3><p>A free rental appraisal, then the level of service that suits you, whether you want help finding a tenant or full management.</p><a class="more" href="let">How letting works <svg class="ic"><use href="#i-arrow"/></svg></a></article>
+        <article><svg class="ic"><use href="#i-shield"/></svg><h3>Landlord services</h3><p>Compare our services, switch agents with minimal fuss, and check your rental is compliant with our free guided checklist.</p><a class="more" href="landlords">Landlord services <svg class="ic"><use href="#i-arrow"/></svg></a></article>
       </div>
     </div>
   </section>
@@ -362,7 +364,7 @@ ${leadForm({
         ${near.length ? `<div class="tn-also">
           <h3>Also covering</h3>
           <div class="lp-areas">
-            ${near.map(n => `<a href="${fileOf(n)}"><svg class="ic"><use href="#i-pin"/></svg>${esc(n.name)}</a>`).join('\n            ')}
+            ${near.map(n => `<a href="${hrefOf(fileOf(n))}"><svg class="ic"><use href="#i-pin"/></svg>${esc(n.name)}</a>`).join('\n            ')}
           </div>
         </div>` : ''}
       </div>
@@ -416,8 +418,8 @@ const areasPage = () => {
         <h1>Local experts, <em>wherever you are</em> in the North.</h1>
         <p class="lead">My Property Box looks after sales and lettings across the North East, North Yorkshire and Cumbria. Find your nearest office and the towns it covers.</p>
         <div class="row">
-          <a class="btn btn-mint" href="index.html#valuation">Get my free valuation</a>
-          <a class="btn btn-ghost" href="properties.html">Search properties</a>
+          <a class="btn btn-mint" href="/#valuation">Get my free valuation</a>
+          <a class="btn btn-ghost" href="properties">Search properties</a>
         </div>
       </div>
     </div>
@@ -436,11 +438,11 @@ const areasPage = () => {
     </div>
   </section>
 
-${ctaBand('Not sure which office is <em>yours?</em>', 'Tell us where your property is and we will match you with the right local team.', '<a class="btn btn-mint" href="index.html#valuation">Get my free valuation</a>', '<button type="button" class="btn btn-ghost" data-call>Call us</button>')}
+${ctaBand('Not sure which office is <em>yours?</em>', 'Tell us where your property is and we will match you with the right local team.', '<a class="btn btn-mint" href="/#valuation">Get my free valuation</a>', '<button type="button" class="btn btn-ghost" data-call>Call us</button>')}
 </main>
-` + tail('index.html#valuation');
+` + tail('/#valuation');
   // The header's Free Valuation button points at this page's form on the town pages; there is no form here
-  return html.replace(/href="#get-started"/g, 'href="index.html#valuation"');
+  return html.replace(/href="#get-started"/g, 'href="/#valuation"');
 };
 
 // ---- HMO and student pages (landlord lead capture) ----
@@ -452,7 +454,7 @@ const faqLd = faq => ({
 const benefit = ([ic, h, p, link]) => `<article><svg class="ic"><use href="#i-${ic}"/></svg><h3>${esc(h)}</h3><p>${esc(p)}</p>${link ? `<a class="more" href="${link[0]}"${/^https?:/.test(link[0]) ? ' target="_blank" rel="noopener"' : ''}>${esc(link[1])} <svg class="ic"><use href="#i-arrow"/></svg></a>` : ''}</article>`;
 
 const servicePage = c => {
-  const toForm = c.form ? '#get-started' : 'index.html#valuation';
+  const toForm = c.form ? '#get-started' : '/#valuation';
   const html = head({ title: c.title, desc: c.desc, file: c.file, ld: [faqLd(c.faq)] }) + `
 <main id="main">
 
@@ -538,7 +540,7 @@ ${ctaBand(c.cta.h2, c.cta.p, c.cta.primary, c.cta.second)}
 </main>
 ` + tail(toForm, !!c.form && c.file !== 'contact.html');
   // Pages without a form send the header and floating buttons to the homepage valuation form
-  return c.form ? html : html.replace(/href="#get-started"/g, 'href="index.html#valuation"');
+  return c.form ? html : html.replace(/href="#get-started"/g, 'href="/#valuation"');
 };
 
 const CALL_US = '<button type="button" data-call>Call your local office</button>';
@@ -607,13 +609,13 @@ const SERVICE_PAGES = [
     pts: [
       ['check', 'Free, no-obligation management review'],
       ['pin', 'Local teams across the North East, North Yorkshire and Cumbria'],
-      ['shield', '<a href="landlords.html#health">Free guided compliance check for landlords</a>']
+      ['shield', '<a href="landlords#health">Free guided compliance check for landlords</a>']
     ],
     form: {
       source: 'hmo', label: 'Free HMO management review request', heading: 'Free HMO management review',
       sub: 'Tell us about your property and where to reach you. A local expert will be in touch.',
       intent: hiddenIntent('manage'), cta: 'Get my free management review', call: CALL_US,
-      done: '<a class="btn btn-navy" href="landlords.html">Landlord services</a>\n            <a class="btn btn-line" href="landlords.html#health">Free compliance check</a>'
+      done: '<a class="btn btn-navy" href="landlords">Landlord services</a>\n            <a class="btn btn-line" href="landlords#health">Free compliance check</a>'
     },
     info: {
       kicker: 'HMO essentials', note: GENERAL, h2: 'The essentials, <em>at a glance.</em>',
@@ -630,14 +632,14 @@ const SERVICE_PAGES = [
     magnet: {
       kicker: 'Own an HMO?', h2: 'Let us take a look at <em>your property.</em>',
       p: 'A free, no-obligation management review from your local team. It takes about a minute to ask.',
-      cta: 'Get my free review', second: ['landlords.html#health', 'Free compliance check']
+      cta: 'Get my free review', second: ['landlords#health', 'Free compliance check']
     },
     more: {
       kicker: 'How we help', h2: 'Support for <em>landlords.</em>', sub: 'Everything for landlords in one place.',
       cards: [
-        ['key', 'Landlord services', 'Compare our landlord services and see how switching agents works.', ['landlords.html', 'Landlord services']],
-        ['shield', 'Free compliance check', 'Work through our guided checklist and see where your rental stands.', ['landlords.html#health', 'Start the check']],
-        ['pin', 'Your local office', 'Find your nearest office and speak to the team that covers your area.', ['areas.html', 'Areas we cover']]
+        ['key', 'Landlord services', 'Compare our landlord services and see how switching agents works.', ['landlords', 'Landlord services']],
+        ['shield', 'Free compliance check', 'Work through our guided checklist and see where your rental stands.', ['landlords#health', 'Start the check']],
+        ['pin', 'Your local office', 'Find your nearest office and speak to the team that covers your area.', ['areas', 'Areas we cover']]
       ]
     },
     faqSub: 'Straight answers to what HMO landlords ask us most.',
@@ -669,7 +671,7 @@ const SERVICE_PAGES = [
       source: 'student', label: 'Free student-let rental appraisal request', heading: 'Free student-let appraisal',
       sub: 'Landlords: tell us about your property and where to reach you. A local expert will be in touch.',
       intent: hiddenIntent('let'), cta: 'Get my free rental appraisal', call: CALL_US,
-      done: '<a class="btn btn-navy" href="properties.html?section=students">Search student properties</a>\n            <a class="btn btn-line" href="landlords.html">Landlord services</a>'
+      done: '<a class="btn btn-navy" href="properties?section=students">Search student properties</a>\n            <a class="btn btn-line" href="landlords">Landlord services</a>'
     },
     live: `
   <section class="section" id="homes" aria-labelledby="homes-title">
@@ -680,7 +682,7 @@ const SERVICE_PAGES = [
         <p class="sub">Our latest student lets. Open any listing for photos, a map and to request a viewing.</p>
       </header>
       <div class="tn-block" data-listings="students">
-        <div class="tn-head"><h3>Latest student properties</h3><a class="tn-all" href="properties.html?section=students">Search all &rarr;</a></div>
+        <div class="tn-head"><h3>Latest student properties</h3><a class="tn-all" href="properties?section=students">Search all &rarr;</a></div>
         <div class="pg-grid" aria-live="polite"></div>
       </div>
     </div>
@@ -692,13 +694,13 @@ const SERVICE_PAGES = [
       cards: [
         ['key', 'Tenancies and guarantors', 'Students often rent as a group. A joint tenancy makes everyone responsible for the whole rent, and many landlords ask for a guarantor.'],
         ['pin', 'Plan around the academic year', 'Student lets often follow the academic year, so it pays to start early.'],
-        ['shield', 'HMO rules', 'A house let to three or more sharing students may be an HMO, with extra licensing and safety rules.', ['hmo.html', 'HMO landlords']]
+        ['shield', 'HMO rules', 'A house let to three or more sharing students may be an HMO, with extra licensing and safety rules.', ['hmo', 'HMO landlords']]
       ]
     },
     magnet: {
       kicker: 'Own a student property?', h2: 'Find out what it could <em>achieve.</em>',
       p: 'A free, no-obligation rental appraisal from your local team. It takes about a minute to ask.',
-      cta: 'Get my free appraisal', second: ['landlords.html', 'Landlord services']
+      cta: 'Get my free appraisal', second: ['landlords', 'Landlord services']
     },
     faqSub: 'Straight answers to what students and landlords ask us most.',
     faq: [
@@ -709,7 +711,7 @@ const SERVICE_PAGES = [
     ],
     cta: {
       h2: 'Find a student home, <em>or let yours.</em>', p: 'Search our student properties, or ask for a free rental appraisal.',
-      primary: '<a class="btn btn-mint" href="properties.html?section=students">Search student properties</a>',
+      primary: '<a class="btn btn-mint" href="properties?section=students">Search student properties</a>',
       second: '<a class="btn btn-ghost" href="#get-started">Get my free appraisal</a>'
     }
   },
@@ -740,7 +742,7 @@ const SERVICE_PAGES = [
       locLabel: 'Postcode or town (optional)', locOptional: true,
       phoneMsg: 'Please enter a phone number so we can get back to you.',
       cta: 'Send my enquiry', fixedCta: 'Send my enquiry', call: CALL_US,
-      done: '<a class="btn btn-navy" href="properties.html">Search properties</a>\n            <a class="btn btn-line" href="areas.html">Areas we cover</a>'
+      done: '<a class="btn btn-navy" href="properties">Search properties</a>\n            <a class="btn btn-line" href="areas">Areas we cover</a>'
     },
     live: `
   <section class="section" id="offices" aria-labelledby="offices-title">
@@ -768,7 +770,7 @@ const SERVICE_PAGES = [
     cta: {
       h2: 'Prefer to <em>talk it through?</em>', p: 'Call your local office and speak to the team that covers your area.',
       primary: '<button type="button" class="btn btn-mint" data-call>Call us</button>',
-      second: '<a class="btn btn-ghost" href="areas.html">Areas we cover</a>'
+      second: '<a class="btn btn-ghost" href="areas">Areas we cover</a>'
     }
   },
   {
@@ -783,20 +785,20 @@ const SERVICE_PAGES = [
       ['cal', 'Request a viewing straight from any listing'],
       ['users', 'Student properties shown with rent per person per week']
     ],
-    heroRow: '<a class="btn btn-mint" href="properties.html?section=lets">Search properties to let</a>\n          <a class="btn btn-ghost" href="properties.html?section=students">Student properties</a>',
+    heroRow: '<a class="btn btn-mint" href="properties?section=lets">Search properties to let</a>\n          <a class="btn btn-ghost" href="properties?section=students">Student properties</a>',
     info: {
       kicker: 'For tenants', h2: 'Everything for <em>renting.</em>',
             sub: 'Find a home or get in touch with your local office.',
       cards: [
-        ['search', 'Find a home', 'Search all of our properties to let, with photos, maps and key details.', ['properties.html?section=lets', 'Properties to let']],
-        ['users', 'Student properties', 'Browse student lets, with rent shown per person per week where available.', ['properties.html?section=students', 'Student properties']],
-        ['pin', 'Already renting with us?', 'Call the office that looks after your area. You will find every office number on our contact page.', ['contact.html#offices', 'Contact your office']]
+        ['search', 'Find a home', 'Search all of our properties to let, with photos, maps and key details.',         ['properties?section=lets', 'Properties to let']],
+                ['users', 'Student properties', 'Browse student lets, with rent shown per person per week where available.', ['properties?section=students', 'Student properties']],
+                ['pin', 'Already renting with us?', 'Call the office that looks after your area. You will find every office number on our contact page.', ['contact#offices', 'Contact your office']]
       ]
     },
     magnet: {
       kicker: 'Landlord?', h2: 'Own a property you could <em>let out?</em>',
       p: 'Get a free, no-obligation rental appraisal from your local team.',
-      cta: 'Get my free rental appraisal', second: ['landlords.html', 'Landlord services']
+      cta: 'Get my free rental appraisal', second: ['landlords', 'Landlord services']
     },
     faqH2: 'Common <em>questions.</em>',
     faqSub: 'Quick answers for tenants.',
@@ -807,8 +809,8 @@ const SERVICE_PAGES = [
     ],
     cta: {
       h2: 'Find your next <em>home.</em>', p: 'Search our properties to let, or get in touch with your local office.',
-      primary: '<a class="btn btn-mint" href="properties.html?section=lets">Search properties to let</a>',
-      second: '<a class="btn btn-ghost" href="contact.html">Contact us</a>'
+      primary: '<a class="btn btn-mint" href="properties?section=lets">Search properties to let</a>',
+      second: '<a class="btn btn-ghost" href="contact">Contact us</a>'
     }
   },
   {
@@ -823,24 +825,24 @@ const SERVICE_PAGES = [
       ['key', 'Student accommodation and HMO property management'],
       ['pin', 'Local teams across the North East, North Yorkshire and Cumbria']
     ],
-    heroRow: '<a class="btn btn-mint" href="index.html#valuation">Get my free valuation</a>\n          <a class="btn btn-ghost" href="contact.html">Contact us</a>',
+    heroRow: '<a class="btn btn-mint" href="/#valuation">Get my free valuation</a>\n          <a class="btn btn-ghost" href="contact">Contact us</a>',
     live: benSection(),
     info: {
       kicker: 'What we do', h2: 'A complete <em>property service.</em>', four: true,
       sub: 'From marketing and maintenance to compliance and communication.',
       cards: [
-        ['home', 'Sales', 'Free valuations, marketing on Rightmove and our own search, and 360\u00b0 virtual tours on sales listings where available.', ['sell.html', 'Sell with us']],
-        ['key', 'Lettings', 'Free rental appraisals and a choice of how much you want us to manage.', ['let.html', 'Let with us']],
-        ['shield', 'Landlord services', 'Compare our services, switch agents with minimal fuss, and check your rental is compliant.', ['landlords.html', 'Landlord services']],
-        ['users', 'Student and HMO', 'Student accommodation and HMO property management.', ['hmo.html', 'HMO landlords']]
+        ['home', 'Sales', 'Free valuations, marketing on Rightmove and our own search, and 360\u00b0 virtual tours on sales listings where available.',         ['sell', 'Sell with us']],
+                ['key', 'Lettings', 'Free rental appraisals and a choice of how much you want us to manage.', ['let', 'Let with us']],
+                ['shield', 'Landlord services', 'Compare our services, switch agents with minimal fuss, and check your rental is compliant.', ['landlords', 'Landlord services']],
+                ['users', 'Student and HMO', 'Student accommodation and HMO property management.', ['hmo', 'HMO landlords']]
       ]
     },
     more: {
       kicker: 'Local expertise, modern tools', h2: 'Technology that <em>helps.</em>', sub: 'Tools that make buying, selling, renting and letting simpler.',
       cards: [
-        ['360', 'Property search and tours', 'Search homes to buy and rent, with maps and 360\u00b0 virtual tours on selected sales.', ['properties.html', 'Search properties']],
-        ['cal', 'Request a viewing online', 'Pick a property and request a viewing. Your local team will confirm the time with you.', ['properties.html', 'Find a property']],
-        ['calc', 'Free landlord calculators', 'Work out yields, costs and more, and email the results to yourself.', ['index.html#tools', 'Free calculators']]
+        ['360', 'Property search and tours', 'Search homes to buy and rent, with maps and 360\u00b0         virtual tours on selected sales.', ['properties', 'Search properties']],
+                ['cal', 'Request a viewing online', 'Pick a property and request a viewing. Your local team will confirm the time with you.', ['properties', 'Find a property']],
+                ['calc', 'Free landlord calculators', 'Work out yields, costs and more, and email the results to yourself.', ['/#tools', 'Free calculators']]
       ]
     },
     faqH2: 'Common <em>questions.</em>',
@@ -853,7 +855,7 @@ const SERVICE_PAGES = [
     ],
     cta: {
       h2: 'Let\u2019s talk about <em>your property.</em>', p: 'Free, no-obligation, and handled by your local team.',
-      primary: '<a class="btn btn-mint" href="index.html#valuation">Get my free valuation</a>',
+      primary: '<a class="btn btn-mint" href="/#valuation">Get my free valuation</a>',
       second: '<button type="button" class="btn btn-ghost" data-call>Call us</button>'
     }
   }
@@ -899,10 +901,10 @@ ${body}
     </div>
   </section>
 
-${ctaBand('Questions? <em>Talk to us.</em>', 'Your local team can help with anything on this page.', '<a class="btn btn-mint" href="contact.html">Contact us</a>', '<button type="button" class="btn btn-ghost" data-call>Call us</button>')}
+${ctaBand('Questions? <em>Talk to us.</em>', 'Your local team can help with anything on this page.', '<a class="btn btn-mint" href="contact">Contact us</a>', '<button type="button" class="btn btn-ghost" data-call>Call us</button>')}
 </main>
-` + tail('index.html#valuation');
-  return html.replace(/href="#get-started"/g, 'href="index.html#valuation"').replace(/[^\x00-\x7f]/g, ch => `&#${ch.codePointAt(0)};`);
+` + tail('/#valuation');
+  return html.replace(/href="#get-started"/g, 'href="/#valuation"').replace(/[^\x00-\x7f]/g, ch => `&#${ch.codePointAt(0)};`);
 };
 
 const PRIVACY_SECTIONS = ['Who we are', 'What data we collect', 'How do we collect personal data', 'How we use personal data', 'Who we share your personal data with', 'Where we keep your data', 'Overseas transfers of your personal data', 'For how long we keep your data', 'Your rights in relation to your personal information', 'Complaints and contact details', 'Updates to this notice'];
@@ -937,7 +939,7 @@ const DOC_PAGES = [
         <h2>Complaints and contact details</h2>
         <p>If you have any complaints about the way we use your personal data, please contact the data protection officer at <a href="mailto:aidan@mypropertybox.co.uk">aidan@mypropertybox.co.uk</a>, who will try to resolve the issue. If we cannot resolve it, you have the right to complain to the Information Commissioner&rsquo;s Office (ICO).</p>
         <p>You can also write to the Data Protection Officer, My Property Box Ltd, 27 Grange Rd, Darlington DL1 5NA.</p>
-        <p>Our <a href="cookies.html">cookies policy</a> and <a href="terms.html">website terms of use</a> also apply to your use of this website.</p>`
+        <p>Our <a href="cookies">cookies policy</a> and <a href="terms">website terms of use</a> also apply to your use of this website.</p>`
   },
   {
     file: 'cookies.html', toc: false,
@@ -964,7 +966,7 @@ const DOC_PAGES = [
         <p>Some features load content from other providers: Google Fonts for our typefaces, OpenStreetMap for maps, and property photos and 360&deg; tours from our property software suppliers. These providers receive your IP address when their content loads and may set their own cookies when you use those features. We have no control over this.</p>
         <p>As is true with most websites, our server will automatically log data regarding each visit such as your IP address, browser type, referring/exit pages, and operating system. We may use this information to monitor server errors, server administration or to monitor visitor behaviour. It is not possible for this to be disabled on a per-user basis so you must leave this website if you do not agree to this happening.</p>
         <p>This privacy policy applies to this website only and does not apply to any websites that this website may link to.</p>
-        <p>If you have any questions/comments about privacy, you should <a href="contact.html">contact us</a>.</p>`
+        <p>If you have any questions/comments about privacy, you should <a href="contact">contact us</a>.</p>`
   },
   {
     file: 'terms.html', toc: true,
@@ -1002,7 +1004,7 @@ const DOC_PAGES = [
         </ol>
         <h2>Privacy Policy and Cookies Policy</h2>
         <ol start="8">
-          <li>Use of the Website is also governed by our <a href="privacy.html">Privacy Policy</a> and <a href="cookies.html">Cookies Policy</a>, which are incorporated into these terms and conditions by this reference.</li>
+          <li>Use of the Website is also governed by our <a href="privacy">Privacy Policy</a> and <a href="cookies">Cookies Policy</a>, which are incorporated into these terms and conditions by this reference.</li>
         </ol>
         <h2>Availability of the Website and disclaimers</h2>
         <ol start="9">
@@ -1074,7 +1076,7 @@ const DOC_PAGES = [
         <p class="doc-note">We don&rsquo;t have any job vacancies at the moment.</p>
         <p>If you would like to get in touch, you will find every office on our contact page.</p>
         <div class="row">
-          <a class="btn btn-navy" href="contact.html">Contact us</a>
+          <a class="btn btn-navy" href="contact">Contact us</a>
         </div>`
   },
   {
@@ -1095,10 +1097,10 @@ const DOC_PAGES = [
     lead: 'It may have moved or no longer exist. These links should get you back on track.',
     body: `        <p>If you were looking for a property, our search lists every home for sale and to let. For anything else, your local team will be happy to help.</p>
         <div class="row">
-          <a class="btn btn-navy" href="index.html">Go to the home page</a>
-          <a class="btn btn-line" href="properties.html?section=sales">Homes for sale</a>
-          <a class="btn btn-line" href="properties.html?section=lets">Properties to let</a>
-          <a class="btn btn-line" href="contact.html">Contact us</a>
+          <a class="btn btn-navy" href="/">Go to the home page</a>
+          <a class="btn btn-line" href="properties?section=sales">Homes for sale</a>
+          <a class="btn btn-line" href="properties?section=lets">Properties to let</a>
+          <a class="btn btn-line" href="contact">Contact us</a>
         </div>`
   }
 ];
@@ -1167,9 +1169,9 @@ const vendorsPage = () => {
     'Keep your phone to hand so your conveyancer and agent can reach you.'
   ];
   const more = [
-    ['users', 'Services under one roof', 'Access to conveyancing and surveying professionals, plus photography, drone footage and premium marketing.', ['sell.html#one-roof', 'See what is on offer']],
-    ['bolt', 'Sell by auction', 'We work with I Am Sold on the Modern Method of Auction: a 56-day completion timescale and no estate agency selling fees payable to My Property Box.', ['sell.html#auction', 'Find out more']],
-    ['calc', 'What will I take home?', 'See what is left after your mortgage and the costs of selling are paid, and email yourself the breakdown.', ['index.html#tool-vendors', 'Open the calculator']]
+    ['users', 'Services under one roof', 'Access to conveyancing and surveying professionals, plus photography, drone footage and premium marketing.', ['sell#one-roof', 'See what is on offer']],
+    ['bolt', 'Sell by auction', 'We work with I Am Sold on the Modern Method of Auction: a 56-day completion timescale and no estate agency selling fees payable to My Property Box.', ['sell#auction', 'Find out more']],
+    ['calc', 'What will I take home?', 'See what is left after your mortgage and the costs of selling are paid, and email yourself the breakdown.', ['/#tool-vendors', 'Open the calculator']]
   ];
 
   const stepHtml = (s, i) => `        <li class="vg-step">
@@ -1281,7 +1283,7 @@ ${leadForm({
     source: 'vendors', label: 'Free valuation request', heading: 'Get your free valuation',
     sub: 'Tell us about your property and where to reach you. A local expert will be in touch.',
     intent: hiddenIntent('sell'), cta: 'Get my free valuation', call: CALL_US,
-    done: '<a class="btn btn-navy" href="index.html#tool-vendors">What will I take home?</a>\n            <a class="btn btn-line" href="properties.html?section=sales">See homes for sale</a>'
+    done: '<a class="btn btn-navy" href="/#tool-vendors">What will I take home?</a>\n            <a class="btn btn-line" href="properties?section=sales">See homes for sale</a>'
   })}
     </div>
   </section>

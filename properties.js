@@ -150,13 +150,13 @@
     const box = el('div', 'pc-cta'), txt = el('div');
     let kick, head, body, label, page;
     if (landlord) {
-      [kick, head, body, label, page] = ['Landlord?', 'Is your property working hard enough?', 'Free, no-obligation management review from your local My Property Box team.', 'Get my free review', 'landlords.html'];
+      [kick, head, body, label, page] = ['Landlord?', 'Is your property working hard enough?', 'Free, no-obligation management review from your local My Property Box team.', 'Get my free review', 'landlords'];
     } else {
       kick = selling ? 'Thinking of selling?' : 'Own a property to let?';
       head = selling ? `What is your ${area || 'local'} home worth?` : `Landlord in ${area || 'the North'}? See what you could earn.`;
       body = selling ? 'Free, no-obligation valuation from your local My Property Box team.' : 'Free, no-obligation rental appraisal from your local My Property Box team.';
       label = selling ? 'Get my free valuation' : 'Get my free appraisal';
-      page = selling ? 'sell.html' : 'let.html';
+      page = selling ? 'sell' : 'let';
     }
     txt.append(el('p', 'kicker', kick), el('h3', '', head), el('p', '', body));
     const a = el('a', 'btn btn-mint', label);
@@ -569,7 +569,7 @@
     retry.type = 'button';
     retry.addEventListener('click', () => { skeleton(6); start(); });
     const live = el('a', 'btn btn-line', 'Contact your local office');
-    live.href = 'contact.html';
+    live.href = 'contact';
     row.append(retry, live);
     box.append(icon('i-search'), el('h3', '', 'Properties are taking a moment'), el('p', '', 'Please check your connection and try again.'), row);
     grid.replaceChildren(box);

@@ -2,6 +2,12 @@
 
 Static site. No build step.
 
+**Addresses have no `.html`.** The files are `sell.html` and so on, and the Node server serves them at `/sell`. An old
+`/sell.html` address 301-redirects to `/sell` and keeps its query string (`/index.html?intent=sell` goes to
+`/?intent=sell`), so bookmarks and search rankings carry over. Links, canonicals and the sitemap are all clean, and
+`tools/seo-check.js` fails if an internal link ends in `.html`. A property is `/property?id=<id>`. The files below are
+listed by file name.
+
 | Page | Purpose |
 |---|---|
 | `index.html` | Homepage: valuation form (hero), property search and new listings, free tools, areas |
@@ -15,7 +21,7 @@ Static site. No build step.
 | `careers.html` | Careers (no vacancies listed) |
 | `meet-the-team.html` | **Private (unlisted) page.** Team cards, filled from `content/team.json`. See "Meet the team and Ben's message" below |
 | `properties.html` | Property search (grid, map, filters, saved homes, alerts) |
-| `property.html?id=<id>` | Property page: gallery, 360 tour, map, cost guide, viewing booking, lead capture |
+| `property.html` (served at `/property?id=<id>`) | Property page: gallery, 360 tour, map, cost guide, viewing booking, lead capture |
 
 The nav has three dropdowns (Sell, Let, Landlords) plus Areas we Cover, Property Search and the Free Valuation button.
 
@@ -306,8 +312,9 @@ the markup to match a visible breadcrumb, and the pages have none. `404.html` is
 | Feature | Behaviour |
 |---|---|
 | `robots.txt` | Disallows everything until `ALLOW_INDEXING=1`; then allows the site, blocks `/api/` and names the sitemap |
-| `sitemap.xml` | Every page plus a `property.html?id=` URL for each available, under-offer and let-agreed property (sold and let ones are left out and carry `noindex,follow`). Read from the feed, so it stays current |
-| Property page tags | `property.html?id=<id>` gets that listing's title, description, canonical URL, share image and `RealEstateListing` data in the HTML itself, so crawlers and link previews see it. An unknown id is a real 404 |
+| `sitemap.xml` | Every page (clean addresses) plus a `/property?id=` URL for each available, under-offer and let-agreed property (sold and let ones are left out and carry `noindex,follow`). Read from the feed, so it stays current |
+| Clean addresses | A single-segment address such as `/sell` is served from `sell.html`. `/x.html` returns a 301 to `/x` with the query kept, `/Sell` and `/sell/` go to `/sell`, and a file that does not exist is a real 404 |
+| Property page tags | `/property?id=<id>` gets that listing's title, description, canonical URL, share image and `RealEstateListing` data in the HTML itself, so crawlers and link previews see it. An unknown id is a real 404 |
 | Old-site redirects (`server/redirects.js`) | 301s from the old PHP site: `property-details.php?id=` to the matching property (or to search if it is gone), `results-gallery.php`, `/buying/`, `/renting/`, town and area paths, `/payment.php` (to the contact page) and `/article/...` (to the most relevant page, as the articles are not migrated). Checked against about 90 real old URLs in `server/test/fixtures/old-urls.txt` |
 | Canonical host | With `ALLOW_INDEXING`, requests for any other hostname are 301-redirected to `SITE_URL` (so `mypropertybox.co.uk` goes to `www`). Not applied to `/api/`, `localhost` or IP addresses |
 | Speed | gzip or brotli for text (the 485 KB property feed is about 50 KB over the wire), ETags and 304 responses |
