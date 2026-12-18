@@ -40,7 +40,7 @@
 .tog input:focus-visible+.sw{outline:2px solid var(--acc-t);outline-offset:3px}
 
 /* RESULTS */
-.res{padding-top:44px;padding-bottom:96px;scroll-margin-top:90px;outline:0}
+.res{padding-top:36px;padding-bottom:64px;scroll-margin-top:90px;outline:0}
 .rbar{position:sticky;top:74px;z-index:40;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;padding:14px 0;background:var(--bg);border-bottom:1px solid var(--line)}
 .rbar h2{font-size:clamp(1.5rem,2.2vw,1.9rem);line-height:1.1;color:var(--head)}
 .rbar-l p{margin-top:2px;font-size:.84rem;color:var(--muted)}
@@ -71,7 +71,7 @@ html[data-theme=dark] .vt button[aria-pressed=true]{background:var(--mint);color
 .afc .afc-clear{border-color:transparent;background:none;color:var(--acc-t);font-weight:500;text-decoration:underline;text-underline-offset:3px}
 
 /* Cards, skeletons and empty state live in listing.css */
-.more{margin-top:52px;text-align:center}
+.more{margin-top:36px;text-align:center}
 .more p{margin-bottom:18px;font-size:.9rem;color:var(--muted)}
 
 /* MAP */
@@ -148,7 +148,7 @@ html[data-theme=dark] .leaflet-control-attribution a{color:var(--acc)}
 
 /* PAGE CTA + TOAST */
 .pg-cta{color:#fff;background:linear-gradient(120deg,var(--navy),var(--navy-d))}
-.pg-cta-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px 48px;padding-block:68px}
+.pg-cta-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px 48px;padding-block:48px}
 .pg-cta .kicker{color:var(--mint);margin-bottom:14px}
 .pg-cta h2{color:#fff;font-size:clamp(1.9rem,3.2vw,2.8rem);line-height:1.1;max-width:24ch}
 .pg-cta p{margin-top:10px;color:rgba(255,255,255,.72)}

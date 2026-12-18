@@ -32,7 +32,7 @@
 
 /* BENEFITS */
 .lp-benefits{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}
-.lp-benefits article{position:relative;padding:40px 34px 42px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface);--spot:rgba(145,209,185,.32);overflow:hidden}
+.lp-benefits article{position:relative;padding:30px 28px 32px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface);--spot:rgba(145,209,185,.32);overflow:hidden}
 html[data-theme=dark] .lp-benefits article{--spot:rgba(145,209,185,.14)}
 .lp-benefits article::before{content:"";position:absolute;inset:0;background:radial-gradient(340px circle at var(--x,50%) var(--y,50%),var(--spot),transparent 65%);opacity:0;transition:opacity .35s;pointer-events:none}
 .lp-benefits article:hover::before{opacity:1}
@@ -43,10 +43,10 @@ html[data-theme=dark] .lp-benefits article{--spot:rgba(145,209,185,.14)}
 .lp-benefits a.more .ic{width:16px;height:16px;margin:0;stroke-width:1.5}
 
 /* SERVICES UNDER ONE ROOF */
-.lp-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,7vw,110px);align-items:center}
+.lp-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,5vw,72px);align-items:center}
 .lp-split .sec-head{margin-bottom:0}
 .lp-roof{list-style:none;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-left:1px solid var(--line)}
-.lp-roof li{display:flex;align-items:center;gap:18px;padding:26px 24px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface);font:500 .84rem Roboto,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--head)}
+.lp-roof li{display:flex;align-items:center;gap:18px;padding:20px 22px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface);font:500 .84rem Roboto,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--head)}
 .lp-roof li:last-child:nth-child(odd){grid-column:1/-1}
 .lp-roof .ic{box-sizing:content-box;width:24px;height:24px;padding:11px;border-radius:50%;background:var(--acc);color:var(--navy-d);stroke-width:1.4}
 
@@ -57,12 +57,12 @@ html[data-theme=dark] .lp-benefits article{--spot:rgba(145,209,185,.14)}
 .lp-auction p{color:rgba(255,255,255,.84);font-weight:300;max-width:56ch}
 .lp-auction .row{margin-top:28px}
 .lp-auction-facts{list-style:none;border-top:1px solid rgba(255,255,255,.18)}
-.lp-auction-facts li{padding:24px 0;border-bottom:1px solid rgba(255,255,255,.18)}
+.lp-auction-facts li{padding:18px 0;border-bottom:1px solid rgba(255,255,255,.18)}
 .lp-auction-facts b{display:block;font:500 2.6rem/1.05 var(--serif);color:var(--mint)}
 .lp-auction-facts small{display:block;margin-top:6px;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72)}
 
 /* PROCESS */
-.lp-process{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(40px,7vw,110px);align-items:start}
+.lp-process{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(36px,5vw,72px);align-items:start}
 .lp-process .sec-head{margin-bottom:0}
 .lp-process .steps{margin-top:0}
 
@@ -82,11 +82,11 @@ html[data-theme=dark] .lp-benefits article{--spot:rgba(145,209,185,.14)}
 .lp-areas-note{margin-top:22px;color:var(--muted);font-size:.95rem}
 
 /* FAQ */
-.lp-faq-wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(40px,7vw,110px);align-items:start}
+.lp-faq-wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(36px,5vw,72px);align-items:start}
 .lp-faq-wrap .sec-head{margin-bottom:0;position:sticky;top:120px}
 .lp-faq{border-top:1px solid var(--line)}
 .lp-faq details{border-bottom:1px solid var(--line)}
-.lp-faq summary{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:26px 0;cursor:pointer;list-style:none;font:500 clamp(1.3rem,1.8vw,1.6rem)/1.25 var(--serif);color:var(--head);transition:color .3s}
+.lp-faq summary{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 0;cursor:pointer;list-style:none;font:500 clamp(1.3rem,1.8vw,1.6rem)/1.25 var(--serif);color:var(--head);transition:color .3s}
 .lp-faq summary::-webkit-details-marker{display:none}
 .lp-faq summary::after{content:"+";flex:none;font:300 1.8rem/1 Roboto,sans-serif;color:var(--acc-t);transition:transform .35s}
 .lp-faq details[open] summary::after{transform:rotate(45deg)}
@@ -103,7 +103,7 @@ html[data-theme=dark] .lp-benefits article{--spot:rgba(145,209,185,.14)}
 
 /* SERVICE TIERS */
 .lp-tiers{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}
-.lp-tier{display:flex;flex-direction:column;align-items:flex-start;padding:40px 34px 38px;background:var(--surface);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.lp-tier{display:flex;flex-direction:column;align-items:flex-start;padding:30px 28px 30px;background:var(--surface);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .lp-tier.hl{box-shadow:inset 0 3px 0 var(--acc)}
 .lp-tier .tag{margin-bottom:18px;font-size:.78rem;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--acc-t)}
 .lp-tier h3{font-size:1.9rem;line-height:1.12;color:var(--head);margin-bottom:10px}
@@ -118,7 +118,7 @@ html[data-theme=dark] .lp-benefits article{--spot:rgba(145,209,185,.14)}
 
 /* COMPLIANCE CHECK */
 .hc{position:relative;background:radial-gradient(900px 520px at 100% 0,rgba(145,209,185,.14),transparent 62%),var(--navy-d);color:#fff}
-.hc-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(40px,6vw,100px);align-items:start}
+.hc-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(36px,5vw,72px);align-items:start}
 .hc-copy{position:sticky;top:120px}
 .hc-copy .kicker{color:var(--mint)}
 .hc-copy h2{font-size:clamp(2.4rem,4.2vw,3.6rem);color:#fff;margin-bottom:20px}
@@ -162,7 +162,7 @@ html[data-theme=dark] .lp-benefits article{--spot:rgba(145,209,185,.14)}
 
 /* VENDOR GUIDE: numbered journey joined by a dotted line, cards alternating either side */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.vg-steps{--vg-gap:clamp(30px,4vw,56px);--vg-badge:88px;list-style:none;display:grid;gap:var(--vg-gap);max-width:1080px;margin:0 auto;padding:0}
+.vg-steps{--vg-gap:clamp(20px,2.6vw,34px);--vg-badge:88px;list-style:none;display:grid;gap:var(--vg-gap);max-width:1080px;margin:0 auto;padding:0}
 .vg-step{position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--vg-badge) minmax(0,1fr);align-items:start}
 .vg-step:not(:last-child)::after{content:"";position:absolute;left:50%;top:calc(var(--vg-badge)/2);bottom:calc(-1*(var(--vg-gap) + var(--vg-badge)/2));border-left:3px dotted var(--acc);transform:translateX(-1.5px)}
 .vg-badge{grid-column:2;grid-row:1;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:var(--vg-badge);height:var(--vg-badge);border-radius:50%;background:var(--navy-d);border:3px solid var(--acc);box-shadow:0 0 0 10px var(--bg);color:#fff;line-height:1}
@@ -230,7 +230,17 @@ html[data-theme=dark] .vg-body .vg-tip{background:rgba(145,209,185,.1)}
   .hc-score b{font-size:2.1rem}
   .hc-ok{grid-template-columns:1fr}
   .lp-alt a{padding:12px 0}
-  .lp-benefits article{padding:30px 24px}
+  .lp-benefits article{padding:22px 20px 24px}
+  .lp-benefits .ic{width:28px;height:28px;margin-bottom:12px}
+  .lp-benefits h3{font-size:1.4rem;margin-bottom:6px}
+  .lp-benefits p{font-size:.92rem}
+  .lp-benefits a.more{margin-top:10px}
+  .lp-roof li{padding:14px 16px}
+  .lp-auction,.lp-magnet{padding:28px 22px}
+  .lp-auction-facts li{padding:14px 0}
+  .lp-auction-facts b{font-size:2rem}
+  .lp-faq summary{padding:18px 0;gap:14px}
+  .lp-areas-note,.vg-body .vg-tip{display:none}
   .lp-card.wz{padding:22px 18px}
   .lp-areas button{padding:13px 16px}
   .lp-faq details p{padding-right:0}
