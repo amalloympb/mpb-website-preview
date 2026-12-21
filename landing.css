@@ -130,6 +130,8 @@ html[data-theme=dark] .lp-benefits article{--spot:rgba(145,209,185,.14)}
 .tier-list .ic{flex:none;width:18px;height:18px;margin-top:3px;color:var(--acc)}
 .lp-tier .btn{margin-top:auto}
 .lp-tier-note{margin-top:26px;max-width:70ch;font-size:.88rem;color:var(--muted)}
+.lp-tier-note .fees-link{color:inherit;text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:3px}
+.lp-tier-note .fees-link:hover,.lp-tier-note .fees-link:focus-visible{color:var(--text)}
 .lp-benefits.four{grid-template-columns:repeat(4,1fr)}
 .lp-benefits.four+.row{margin-top:34px}
 

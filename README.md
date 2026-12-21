@@ -399,6 +399,11 @@ help speed and privacy). There is no `hreflang` (single-language site).
   to Darlington, Sunderland, Gateshead and South Shields to Newcastle, Cockermouth to Carlisle). Correct them in
   `tools/build-pages.js`.
 - **Landlord service tiers** on `landlords.html` are a draft with no prices. Confirm what each tier includes.
+- **Fees PDF (Lettings Terms of Business)**: a quiet "To view our fees, please click here" link sits at the end of the
+  note under the three service tiers on `landlords.html`. It is not in the menu, footer or sitemap, and the file is
+  served with `X-Robots-Tag: noindex, nofollow` so search engines leave it out. It is not in `robots.txt` either, as
+  that would advertise it. To publish a new version, replace `assets/legal/lettings-terms-of-business.pdf` (keep the
+  same file name so the link keeps working), commit, push and Sync. The file is not cached, so the new copy shows at once.
 - **Compliance check and HMO/student guidance** is general England-based guidance marked "not legal advice". Have it
   reviewed.
 - **Legal pages are copies of the old site's documents, not legal advice.** Have them reviewed before launch:

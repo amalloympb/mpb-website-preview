@@ -212,6 +212,22 @@ test('http: live mode drops the noindex header and serves robots.txt and sitemap
   }
 });
 
+test('the fees PDF is reachable by link only: noindex, not in the sitemap, not in robots.txt, linked from the landlords page alone', async () => {
+  process.env.ALLOW_INDEXING = '1';
+  const FEES = '/assets/legal/lettings-terms-of-business.pdf';
+  const r = await get(FEES);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('content-type'), 'application/pdf');
+  assert.equal(r.headers.get('x-robots-tag'), 'noindex, nofollow');
+  assert.equal(r.headers.get('cache-control'), 'no-cache');
+  assert.equal((await r.arrayBuffer()).byteLength > 1000, true);
+  assert.ok(!(await (await get('/sitemap.xml')).text()).includes('lettings-terms'), 'not in the sitemap');
+  assert.ok(!(await (await get('/robots.txt')).text()).includes('lettings-terms'), 'robots.txt does not advertise it');
+  const linking = fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && fs.readFileSync(path.join(ROOT, f), 'utf8').includes('lettings-terms-of-business.pdf'));
+  assert.deepEqual(linking, ['landlords.html']);
+  assert.match(fs.readFileSync(path.join(ROOT, 'landlords.html'), 'utf8'), /<a class="fees-link" href="assets\/legal\/lettings-terms-of-business\.pdf" target="_blank" rel="nofollow noopener">/);
+});
+
 test('http: live mode sends other hostnames to the canonical one, but not the API', async () => {
   process.env.ALLOW_INDEXING = '1';
   const r = await rawGet('/sell?a=1', { host: 'mypropertybox.co.uk' });

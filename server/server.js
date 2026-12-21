@@ -360,6 +360,8 @@ const TYPES = {
   '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff',   '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.pdf': 'application/pdf'
 };
 const PRIVATE_DIRS = new Set(['server', 'feed', 'archive', 'node_modules', 'tools', 'deploy']);
+// Served to anyone with the link but kept out of search results. Checked fresh each time, so replacing the file takes effect at once.
+const UNLISTED_FILES = new Set(['assets/legal/lettings-terms-of-business.pdf']);
 const COMPRESSIBLE = /^(text\/|application\/(json|xml)|image\/svg)/;
 
 const zcache = new Map();
@@ -420,6 +422,7 @@ async function serveStatic(req, res, pathname) {
   const cacheable = !['.html', '.js', '.css', '.json'].includes(ext);
   const etag = `W/"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`;
   const base = { ETag: etag, 'Cache-Control': cacheable ? 'public, max-age=86400' : 'no-cache' };
+  if (UNLISTED_FILES.has(parts.join('/').toLowerCase())) Object.assign(base, { 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-cache' });
   if (req.headers['if-none-match'] === etag) { res.writeHead(304, { ...SEC_HEADERS, Vary: 'Accept-Encoding', ...base }); return res.end(); }
   if (COMPRESSIBLE.test(TYPES[ext]) && st.size <= 8 * 1024 * 1024) {
     return respond(req, res, { type: TYPES[ext], body: await fs.promises.readFile(file), key: `${file}|${st.mtimeMs}|${st.size}`, headers: base });
