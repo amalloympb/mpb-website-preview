@@ -26,9 +26,9 @@ const PAGES = [
   { slug: 'darlington', name: 'Darlington', office: 'darlington', match: ['Darlington'], covers: 'Darlington, Newton Aycliffe, Bishop Auckland and Seaham', near: ['newton-aycliffe', 'bishop-auckland', 'durham', 'middlesbrough'] },
   { slug: 'newcastle', name: 'Newcastle', office: 'newcastle', match: ['Newcastle upon Tyne', 'Newcastle'], covers: 'Newcastle, Gosforth, Jesmond, Heaton and Ashington', near: ['gateshead', 'south-shields', 'sunderland', 'durham'] },
   { slug: 'northallerton', name: 'Northallerton', office: 'northallerton', match: ['Northallerton'], covers: 'Northallerton, Richmond, Catterick and the wider county', near: ['darlington', 'middlesbrough'] },
-  { slug: 'carlisle', name: 'Carlisle', office: 'carlisle', match: ['Carlisle'], covers: 'Carlisle and the surrounding area', near: ['penrith', 'cockermouth', 'kendal'] },
-  { slug: 'penrith', name: 'Penrith', office: 'penrith', match: ['Penrith'], covers: 'Penrith and the surrounding area', near: ['carlisle', 'kendal', 'cockermouth'] },
-  { slug: 'kendal', name: 'Kendal', office: 'kendal', match: ['Kendal'], covers: 'Kendal and the surrounding area', near: ['penrith', 'carlisle'] },
+  { slug: 'carlisle', name: 'Carlisle', office: 'carlisle', match: ['Carlisle'], covers: 'Carlisle, Brampton, Wigton, Cockermouth and North Cumbria', near: ['penrith', 'cockermouth', 'kendal'] },
+  { slug: 'penrith', name: 'Penrith', office: 'penrith', match: ['Penrith'], covers: 'Penrith, Appleby, Alston, Ullswater and the Eden Valley', near: ['carlisle', 'kendal', 'cockermouth'] },
+  { slug: 'kendal', name: 'Kendal', office: 'kendal', match: ['Kendal'], covers: 'Kendal, Windermere, Ambleside, Sedbergh and South Lakeland', near: ['penrith', 'carlisle'] },
   { slug: 'middlesbrough', name: 'Middlesbrough', office: 'darlington', match: ['Middlesbrough'], covers: 'Middlesbrough, Thornaby, Yarm and the wider Tees Valley', near: ['stockton-on-tees', 'hartlepool', 'darlington'] },
   { slug: 'stockton-on-tees', name: 'Stockton-on-Tees', office: 'darlington', match: ['Stockton-on-Tees'], covers: 'Stockton-on-Tees and the wider Tees Valley', near: ['middlesbrough', 'hartlepool', 'darlington'] },
   { slug: 'hartlepool', name: 'Hartlepool', office: 'darlington', match: ['Hartlepool'], covers: 'Hartlepool and the wider Tees Valley', near: ['middlesbrough', 'stockton-on-tees', 'durham'] },
@@ -68,7 +68,10 @@ const areaPhoto = (id, w) => `https://images.unsplash.com/${id}?w=${w}&auto=form
 const OFFICE_EXTRA = {
   darlington: ['Seaham', 'Chester-le-Street', 'Consett', 'Peterlee', 'Spennymoor', 'Stanley', 'Barnard Castle', 'Shildon'],
   newcastle: ['Gosforth', 'Jesmond', 'Tynemouth', 'North Shields', 'Whitley Bay', 'Wallsend', 'Washington', 'Jarrow', 'Ashington', 'Morpeth', 'Cramlington', 'Hexham'],
-  northallerton: ['Richmond', 'Catterick', 'Thirsk', 'Bedale', 'Leyburn', 'Ripon', 'Harrogate', 'Skipton', 'Scarborough', 'Whitby', 'Malton', 'Selby']
+  northallerton: ['Richmond', 'Catterick', 'Thirsk', 'Bedale', 'Leyburn', 'Ripon', 'Harrogate', 'Skipton', 'Scarborough', 'Whitby', 'Malton', 'Selby'],
+  carlisle: ['Brampton', 'Wigton', 'Longtown', 'Wetheral', 'Silloth', 'Aspatria', 'Maryport', 'Workington', 'Keswick'],
+  penrith: ['Appleby-in-Westmorland', 'Kirkby Stephen', 'Alston', 'Shap', 'Pooley Bridge', 'Ullswater', 'Langwathby', 'Greystoke', 'Temple Sowerby', 'Eden Valley'],
+  kendal: ['Windermere', 'Bowness-on-Windermere', 'Ambleside', 'Grasmere', 'Staveley', 'Burneside', 'Sedbergh', 'Kirkby Lonsdale', 'Grange-over-Sands', 'Milnthorpe']
 };
 
 // The local team card used on the Areas and Contact pages: a photo of the area, the two ways to get in touch

@@ -41,9 +41,9 @@ const TOWN_OFFICE = {
   darlington: ['darlington', 'durham', 'newton aycliffe', 'bishop auckland', 'seaham', 'chester-le-street', 'consett', 'peterlee', 'spennymoor', 'stanley', 'barnard castle', 'shildon', 'ferryhill', 'crook', 'middlesbrough', 'thornaby', 'yarm', 'stockton', 'stockton-on-tees', 'hartlepool', 'billingham', 'redcar', 'guisborough', 'tees valley', 'county durham'],
   newcastle: ['newcastle', 'newcastle upon tyne', 'gosforth', 'jesmond', 'heaton', 'fenham', 'ashington', 'tynemouth', 'north shields', 'whitley bay', 'wallsend', 'washington', 'jarrow', 'morpeth', 'cramlington', 'hexham', 'blyth', 'gateshead', 'south shields', 'sunderland', 'northumberland', 'tyne and wear', 'tyne & wear'],
   northallerton: ['northallerton', 'catterick', 'thirsk', 'bedale', 'richmond', 'leyburn', 'ripon', 'harrogate', 'skipton', 'scarborough', 'whitby', 'malton', 'selby', 'north yorkshire'],
-  carlisle: ['carlisle', 'cockermouth', 'wigton', 'brampton', 'workington', 'maryport', 'keswick', 'longtown'],
-  penrith: ['penrith', 'appleby', 'kirkby stephen', 'alston'],
-  kendal: ['kendal', 'windermere', 'ambleside', 'kirkby lonsdale', 'sedbergh', 'grange-over-sands']
+  carlisle: ['carlisle', 'cockermouth', 'wigton', 'brampton', 'workington', 'maryport', 'keswick', 'longtown', 'wetheral', 'silloth', 'aspatria'],
+  penrith: ['penrith', 'appleby', 'kirkby stephen', 'alston', 'shap', 'pooley bridge', 'ullswater', 'langwathby', 'greystoke', 'temple sowerby', 'eden valley'],
+  kendal: ['kendal', 'windermere', 'ambleside', 'kirkby lonsdale', 'sedbergh', 'grange-over-sands', 'grasmere', 'burneside', 'milnthorpe']
 };
 const TOWNS = Object.entries(TOWN_OFFICE).flatMap(([id, names]) => names.map(n => [new RegExp(`(^|[^a-z])${n.replace(/[-\s]/g, '[-\\s]')}([^a-z]|$)`), id]));
 
@@ -56,7 +56,7 @@ function officeFromPostcode(text) {
   if (area === 'DH' || area === 'TS') return 'darlington';
   if (area === 'DL') return n >= 6 && n <= 11 ? 'northallerton' : 'darlington';
   if (area === 'HG' || (area === 'YO' && [7, 8, 11, 12, 13, 14, 17, 18, 21, 22].includes(n))) return 'northallerton';
-  if (area === 'CA') return [10, 11, 16, 17].includes(n) ? 'penrith' : 'carlisle';
+  if (area === 'CA') return [9, 10, 11, 16, 17].includes(n) ? 'penrith' : 'carlisle';
   if (area === 'LA' && n >= 8 && n <= 23) return 'kendal';
   return '';
 }

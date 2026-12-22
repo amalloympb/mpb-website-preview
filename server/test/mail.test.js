@@ -115,10 +115,10 @@ test('routing: the department comes from what the visitor asked for', () => {
 test('routing: the office comes from the postcode, then the town', () => {
   const o = location => mail.locateOffice({ location });
   for (const [pc, id] of [['DL1 5NA', 'darlington'], ['dl3 7aa', 'darlington'], ['DH1 3AA', 'darlington'], ['TS1 2AA', 'darlington'], ['TS18', 'darlington'], ['SR7 8AB', 'darlington'],
-    ['NE1 4ST', 'newcastle'], ['NE61 1AA', 'newcastle'], ['SR1 1AA', 'newcastle'], ['CA1 1AA', 'carlisle'], ['CA13 0AA', 'carlisle'], ['CA10 1AA', 'penrith'], ['CA17 4AA', 'penrith'],
+    ['NE1 4ST', 'newcastle'], ['NE61 1AA', 'newcastle'], ['SR1 1AA', 'newcastle'], ['CA1 1AA', 'carlisle'], ['CA13 0AA', 'carlisle'],     ['CA10 1AA', 'penrith'], ['CA17 4AA', 'penrith'], ['CA9 3HX', 'penrith'],
     ['DL7 8AA', 'northallerton'], ['HG1 1AA', 'northallerton'], ['LA9 4AA', 'kendal'], ['LA22 9AA', 'kendal'], ['LS1 1AA', ''], ['SW1A 1AA', ''], ['', '']]) assert.equal(o(pc), id, pc);
   for (const [town, id] of [['Darlington', 'darlington'], ['middlesbrough', 'darlington'], ['Stockton-on-Tees', 'darlington'], ['Newcastle upon Tyne', 'newcastle'], ['Gateshead', 'newcastle'], ['South Shields', 'newcastle'],
-    ['Carlisle', 'carlisle'], ['Cockermouth', 'carlisle'], ['Penrith', 'penrith'], ['Kendal', 'kendal'], ['Northallerton', 'northallerton'], ['Paris', ''], ['Stanley Road, Newcastle', 'newcastle']]) assert.equal(o(town), id, town);
+    ['Carlisle', 'carlisle'], ['Cockermouth', 'carlisle'], ['Penrith', 'penrith'], ['Kendal', 'kendal'], ['Northallerton', 'northallerton'], ['Silloth', 'carlisle'], ['Appleby-in-Westmorland', 'penrith'], ['Pooley Bridge', 'penrith'], ['Bowness-on-Windermere', 'kendal'], ['Grasmere', 'kendal'], ['Paris', ''], ['Stanley Road, Newcastle', 'newcastle']]) assert.equal(o(town), id, town);
   assert.equal(mail.locateOffice({ postcode: 'CA10 2AA' }), 'penrith');
   assert.equal(mail.locateOffice({ search: { location: 'Hexham' } }), 'newcastle');
   assert.equal(mail.locateOffice({ location: 'Carlisle', postcode: 'DL1 5NA' }), 'darlington', 'a postcode is more exact than a town');

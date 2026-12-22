@@ -210,7 +210,7 @@ const apprNote = d => {
 
 // Does a postcode or town fall inside our patch? Positive hints only: we never tell anyone we don't cover them.
 const COVER_TOWNS = [
-  ['Cumbria', ['carlisle', 'penrith', 'kendal', 'cockermouth', 'cumbria']],
+  ['Cumbria', ['carlisle', 'penrith', 'kendal', 'cockermouth', 'cumbria', 'wigton', 'longtown', 'wetheral', 'silloth', 'aspatria', 'maryport', 'workington', 'keswick', 'appleby', 'kirkby stephen', 'alston', 'shap', 'pooley bridge', 'ullswater', 'langwathby', 'greystoke', 'temple sowerby', 'eden valley', 'windermere', 'ambleside', 'grasmere', 'burneside', 'sedbergh', 'kirkby lonsdale', 'grange-over-sands', 'milnthorpe']],
   ['North Yorkshire', ['northallerton', 'catterick', 'thirsk', 'bedale', 'richmond', 'leyburn', 'ripon', 'harrogate', 'skipton', 'scarborough', 'whitby', 'malton', 'selby', 'north yorkshire']],
   ['County Durham & Darlington', ['darlington', 'durham', 'newton aycliffe', 'bishop auckland', 'seaham', 'chester-le-street', 'consett', 'peterlee', 'spennymoor', 'stanley', 'barnard castle', 'shildon']],
   ['Newcastle & Northumberland', ['newcastle', 'gosforth', 'jesmond', 'heaton', 'fenham', 'ashington', 'tynemouth', 'north shields', 'whitley bay', 'wallsend', 'washington', 'jarrow', 'morpeth', 'cramlington', 'hexham', 'northumberland']],

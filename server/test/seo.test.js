@@ -110,6 +110,9 @@ test('local team cards (areas and contact pages) each have an area photo, a call
     assert.match(by('Northallerton'), /Harrogate[\s\S]*Scarborough/, `${f} Northallerton card lists the major North Yorkshire towns`);
     assert.match(by('Darlington'), />Chester-le-Street</, `${f} Darlington card lists major County Durham towns`);
     assert.match(by('Newcastle'), />Whitley Bay</, `${f} Newcastle card lists major Tyne and Wear and Northumberland towns`);
+    assert.match(by('Carlisle'), />Wigton<[\s\S]*>Workington</, `${f} Carlisle card lists nearby towns`);
+    assert.match(by('Penrith'), />Appleby-in-Westmorland<[\s\S]*>Pooley Bridge</, `${f} Penrith card lists nearby Eden Valley towns`);
+    assert.match(by('Kendal'), />Windermere<[\s\S]*>Sedbergh</, `${f} Kendal card lists nearby South Lakeland towns`);
     for (const o of ['Carlisle', 'Penrith', 'Kendal']) {
       assert.match(by(o), new RegExp(`<h3>${o}</h3>`), `${f} ${o} card names its own town, not Cumbria`);
     }
